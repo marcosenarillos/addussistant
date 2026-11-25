@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths unless explicitly granted below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidRoadmap(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'programCode',
+        'programName',
+        'divisionCode',
+        'semesters',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'programCode',
+        'programName',
+        'divisionCode',
+        'semesters',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.programCode is string
+      && data.programCode.size() <= 40
+      && data.programName is string
+      && data.programName.size() <= 200
+      && data.divisionCode is string
+      && data.divisionCode.size() <= 20
+      && data.semesters is list
+      && data.semesters.size() <= 30
+      && (data.semesters.size() == 0 || data.semesters[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/roadmaps/{roadmapId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(roadmapId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(roadmapId)
+        && isValidRoadmap(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(roadmapId)
+        && isValidRoadmap(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'programCode',
+          'programName',
+          'divisionCode',
+          'semesters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(roadmapId);
+    }
+  }
+}

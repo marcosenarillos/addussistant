@@ -1,0 +1,304 @@
+import { useMemo, useState } from 'react';
+import { AlertTriangle, Award, Calculator, CheckCircle2 } from 'lucide-react';
+import {
+  calculateTargetQpiProjection,
+  formatQpi,
+  formatUnits,
+} from '../lib/qpiEngine';
+import type { RoadmapSummary } from '../types/qpi';
+
+interface HonorsCalculatorViewProps {
+  summary: RoadmapSummary;
+  onGoToPlanner: () => void;
+}
+
+const TARGET_PRESETS = [
+  { label: 'Cum Laude', qpi: 3.4 },
+  { label: 'Magna Cum Laude', qpi: 3.6 },
+  { label: 'Summa Cum Laude', qpi: 3.8 },
+];
+
+export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculatorViewProps) {
+  const [targetQpi, setTargetQpi] = useState<string>('3.60');
+  const [remainingUnitsInput, setRemainingUnitsInput] = useState<string>(
+    summary.remainingQpiUnits > 0 ? String(summary.remainingQpiUnits) : '36',
+  );
+
+  const parsedTarget = Number.parseFloat(targetQpi);
+  const parsedRemaining = Number.parseFloat(remainingUnitsInput);
+
+  const projection = useMemo(() => {
+    const t = Number.isFinite(parsedTarget) ? Math.min(4.0, Math.max(0, parsedTarget)) : 3.4;
+    const r = Number.isFinite(parsedRemaining) ? Math.max(0, parsedRemaining) : 0;
+    return calculateTargetQpiProjection(
+      summary.totalQualityPoints,
+      summary.totalGradedUnits,
+      r,
+      t,
+    );
+  }, [summary.totalQualityPoints, summary.totalGradedUnits, parsedTarget, parsedRemaining]);
+
+  const gradedSemesters = summary.orderedSemesterSummaries.filter((s) => s.qpi !== null);
+
+  return (
+    <div className="space-y-8">
+      {/* Section Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240]">
+            AdDU Honors &amp; Target QPI Planner
+          </h1>
+          <p className="mt-1.5 text-sm text-[#475569] max-w-2xl">
+            Track eligibility for President&apos;s List (3.70–4.00), Dean&apos;s List (3.40–3.69), and Latin Honors under Ateneo de Davao University standards.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onGoToPlanner}
+          className="px-4 py-2 text-xs font-medium text-[#0A2240] bg-white border border-[#E2E8F0] rounded-lg hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
+        >
+          Back to Grade Planner
+        </button>
+      </div>
+
+      {/* Top KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+          <div className="text-xs text-[#475569]">Cumulative QPI</div>
+          <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
+            {formatQpi(summary.cumulativeQpi, 3)}
+          </div>
+          <div className="mt-1 text-xs text-[#475569] tabular-nums">
+            {formatUnits(summary.totalGradedUnits)} graded units
+          </div>
+        </div>
+
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+          <div className="text-xs text-[#475569]">Latin Honors Standing</div>
+          <div className="mt-1.5 text-lg font-semibold text-[#0A2240]">
+            {summary.latinHonorStanding}
+          </div>
+          <div className="mt-1 text-xs text-[#475569]">
+            {summary.hasFailureHistory ? 'Blocked by F/FD history' : 'Zero F/FD record'}
+          </div>
+        </div>
+
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+          <div className="text-xs text-[#475569]">President&apos;s List Terms</div>
+          <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
+            {summary.presidentsListCount}
+          </div>
+          <div className="mt-1 text-xs text-[#475569]">3.70–4.00 · ≥ 15 units</div>
+        </div>
+
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+          <div className="text-xs text-[#475569]">Dean&apos;s List Terms</div>
+          <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
+            {summary.deansListCount}
+          </div>
+          <div className="mt-1 text-xs text-[#475569]">3.40–3.69 · ≥ 15 units</div>
+        </div>
+      </div>
+
+      {/* Main Split: Target QPI Calculator + Trajectory */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Target QPI Calculator */}
+        <div className="lg:col-span-5 border border-[#E2E8F0] rounded-xl bg-white p-6 space-y-5">
+          <div className="flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#0A2240]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#0A2240]">Target QPI Planner</h2>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-[#475569]">
+              Quick Honor Tier Target
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {TARGET_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setTargetQpi(preset.qpi.toFixed(2))}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                    Math.abs(parsedTarget - preset.qpi) < 0.005
+                      ? 'bg-[#0A2240] text-white border-[#0A2240]'
+                      : 'bg-[#F8FAFC] text-[#0A2240] border-[#E2E8F0] hover:border-[#0A2240]/40'
+                  }`}
+                >
+                  {preset.label} ({preset.qpi.toFixed(2)})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="target-qpi-input"
+                className="block text-xs font-medium text-[#475569] mb-1.5"
+              >
+                Target Cumulative QPI
+              </label>
+              <input
+                id="target-qpi-input"
+                type="number"
+                min={0}
+                max={4}
+                step={0.01}
+                value={targetQpi}
+                onChange={(e) => setTargetQpi(e.target.value)}
+                className="w-full px-3 py-2 font-mono text-sm bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#003380] tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="remaining-units-input"
+                className="block text-xs font-medium text-[#475569] mb-1.5"
+              >
+                Remaining QPI Units
+              </label>
+              <input
+                id="remaining-units-input"
+                type="number"
+                min={0}
+                max={300}
+                step={1}
+                value={remainingUnitsInput}
+                onChange={(e) => setRemainingUnitsInput(e.target.value)}
+                className="w-full px-3 py-2 font-mono text-sm bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#003380] tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="text-xs text-[#475569]">Required Average QPI on Remaining Units</div>
+            <div className="mt-1 flex items-baseline justify-between gap-3">
+              <span className="font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
+                {projection.requiredQpi === null ? '—' : projection.requiredQpi.toFixed(3)}
+              </span>
+              {projection.status === 'achievable' && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#059669]">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Achievable
+                </span>
+              )}
+              {projection.status === 'already-met' && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#059669]">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Already Met
+                </span>
+              )}
+              {projection.status === 'impossible' && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#DC2626]">
+                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                  Exceeds 4.000
+                </span>
+              )}
+            </div>
+            {projection.projectedMaxQpi !== null && (
+              <p className="mt-2 text-xs text-[#475569] tabular-nums">
+                Maximum possible cumulative QPI if you earn 4.00 across {remainingUnitsInput || '0'} units:{' '}
+                <span className="font-mono font-medium text-[#0A2240]">
+                  {projection.projectedMaxQpi.toFixed(3)}
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Semester QPI Trajectory & Audit Table */}
+        <div className="lg:col-span-7 border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+            <h2 className="text-base font-semibold text-[#0A2240]">
+              Semestral QPI Trajectory &amp; Honors Audit
+            </h2>
+          </div>
+
+          {gradedSemesters.length === 0 ? (
+            <div className="px-6 py-12 text-center text-sm text-[#475569]">
+              Enter grades in at least one semester to inspect your QPI trajectory and honors eligibility.
+            </div>
+          ) : (
+            <div className="p-6 space-y-6">
+              {/* Minimalist Bar Trajectory */}
+              <div className="space-y-3">
+                {gradedSemesters.map((sem) => {
+                  const pct = sem.qpi !== null ? (sem.qpi / 4.0) * 100 : 0;
+                  const qualifies =
+                    sem.honorStanding === "President's List" ||
+                    sem.honorStanding === "Dean's List";
+                  return (
+                    <div key={sem.semesterId} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#0A2240]">{sem.label}</span>
+                        <span className="font-mono tabular-nums text-[#0A2240] font-semibold">
+                          {formatQpi(sem.qpi, 3)} · {formatUnits(sem.gradedUnits)}u
+                        </span>
+                      </div>
+                      <div className="relative h-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-200 ${
+                            qualifies ? 'bg-[#003380]' : 'bg-[#475569]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Audit Table */}
+              <div className="overflow-x-auto border-t border-[#E2E8F0] pt-4">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[11px] font-medium text-[#475569]">
+                      <th className="py-2 pr-3">Term</th>
+                      <th className="py-2 px-3 text-right">Graded Units</th>
+                      <th className="py-2 px-3 text-right">QPI</th>
+                      <th className="py-2 pl-3 text-right">Standing</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]/70">
+                    {gradedSemesters.map((sem) => (
+                      <tr key={sem.semesterId}>
+                        <td className="py-2.5 pr-3 font-medium text-[#0A2240]">{sem.label}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-xs text-[#475569] tabular-nums">
+                          {formatUnits(sem.gradedUnits)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-xs font-semibold text-[#0A2240] tabular-nums">
+                          {formatQpi(sem.qpi, 3)}
+                        </td>
+                        <td className="py-2.5 pl-3 text-right text-xs">
+                          <span
+                            className={`inline-flex items-center gap-1 font-medium ${
+                              sem.honorStanding === "President's List" ||
+                              sem.honorStanding === "Dean's List"
+                                ? 'text-[#059669]'
+                                : sem.honorStanding === 'Ineligible (F/FD)'
+                                  ? 'text-[#DC2626]'
+                                  : sem.honorStanding === 'Below 15 Units'
+                                    ? 'text-[#D97706]'
+                                    : 'text-[#475569]'
+                            }`}
+                          >
+                            {(sem.honorStanding === "President's List" ||
+                              sem.honorStanding === "Dean's List") && (
+                              <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            {sem.honorStanding}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
