@@ -104,7 +104,7 @@ export function SemesterLedger({
           </div>
         </button>
 
-        <div className="flex items-center gap-5 ml-auto">
+        <div className="flex items-center gap-4 sm:gap-5 ml-auto">
           {summary.honorStanding !== 'Pending' && (
             <div className={`flex items-center gap-1.5 text-xs font-medium ${honorBadgeColor}`}>
               {(summary.honorStanding === "President's List" ||
@@ -115,13 +115,21 @@ export function SemesterLedger({
                 summary.honorStanding === 'Below 15 Units') && (
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               )}
-              <span>{summary.honorStanding}</span>
+              <span className="whitespace-nowrap">{summary.honorStanding}</span>
             </div>
           )}
 
-          <div className="text-right">
-            <div className="text-[11px] text-[#475569]">Term QPI</div>
-            <div className="font-mono text-base sm:text-lg font-semibold text-[#0A2240] tabular-nums">
+          <div aria-hidden="true" className="h-9 w-px bg-[#E2E8F0] shrink-0" />
+
+          <div className="text-right min-w-[68px]">
+            <div className="text-[11px] font-medium text-[#475569] leading-none mb-1">
+              Term QPI
+            </div>
+            <div
+              className={`font-mono text-2xl sm:text-3xl font-bold tracking-tight leading-none tabular-nums ${
+                summary.qpi !== null ? 'text-[#0A2240]' : 'text-[#475569]/60'
+              }`}
+            >
               {formatQpi(summary.qpi)}
             </div>
           </div>
