@@ -98,10 +98,10 @@ export function CurriculumBrowserView({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left List */}
-        <div className="lg:col-span-5 border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
-          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+        <div className="lg:col-span-5 lg:h-[640px] flex flex-col border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
+          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] space-y-3 shrink-0">
             <div className="relative">
               <Search
                 className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -139,7 +139,7 @@ export function CurriculumBrowserView({
             </div>
           </div>
 
-          <div className="max-h-[560px] overflow-y-auto divide-y divide-[#E2E8F0]/70">
+          <div className="flex-1 max-h-[500px] lg:max-h-none overflow-y-auto divide-y divide-[#E2E8F0]/70">
             {filtered.map((p) => {
               const selected = inspectedProgram?.code === p.code;
               return (
@@ -175,10 +175,10 @@ export function CurriculumBrowserView({
         </div>
 
         {/* Right Detail Preview */}
-        <div className="lg:col-span-7 border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
+        <div className="lg:col-span-7 lg:h-[640px] flex flex-col border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
           {inspectedProgram ? (
             <>
-              <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-start justify-between gap-4">
+              <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-start justify-between gap-4 shrink-0">
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-[#475569]">
                     {getClusterName(inspectedProgram.divisionCode)} ·{' '}
@@ -206,7 +206,7 @@ export function CurriculumBrowserView({
                 </button>
               </div>
 
-              <div className="p-6 space-y-6 max-h-[540px] overflow-y-auto">
+              <div className="p-6 space-y-6 flex-1 max-h-[540px] lg:max-h-none overflow-y-auto">
                 {groupedSubjects.map((group) => (
                   <div key={group.label}>
                     <h3 className="text-xs font-semibold text-[#0A2240] mb-2">

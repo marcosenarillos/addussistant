@@ -98,7 +98,7 @@ export function ProgramDropdown({
 
   return (
     <div className="relative w-full" ref={containerRef}>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-stretch gap-2.5">
         <button
           type="button"
           disabled={disabled}
@@ -130,7 +130,7 @@ export function ProgramDropdown({
           onClick={onRefreshLive}
           disabled={refreshingCatalog || disabled}
           title="Refresh latest curriculum catalog from account-uan.addu.edu.ph"
-          className="px-3.5 py-3 text-xs font-medium text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl hover:text-[#0A2240] hover:border-[#0A2240]/30 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="px-4 py-3 text-xs font-medium text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl hover:text-[#0A2240] hover:border-[#0A2240]/30 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`}

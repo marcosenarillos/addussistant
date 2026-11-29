@@ -62,8 +62,8 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
       </div>
 
       {/* Top KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white min-h-[124px] flex flex-col justify-between">
           <div className="text-xs text-[#475569]">Cumulative QPI</div>
           <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
             {formatQpi(summary.cumulativeQpi, 3)}
@@ -73,9 +73,9 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
           </div>
         </div>
 
-        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white min-h-[124px] flex flex-col justify-between">
           <div className="text-xs text-[#475569]">Latin Honors Standing</div>
-          <div className="mt-1.5 text-lg font-semibold text-[#0A2240]">
+          <div className="mt-1 text-lg font-semibold leading-snug text-[#0A2240]">
             {summary.latinHonorStanding}
           </div>
           <div className="mt-1 text-xs text-[#475569]">
@@ -83,7 +83,7 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
           </div>
         </div>
 
-        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white min-h-[124px] flex flex-col justify-between">
           <div className="text-xs text-[#475569]">President&apos;s List Terms</div>
           <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
             {summary.presidentsListCount}
@@ -91,7 +91,7 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
           <div className="mt-1 text-xs text-[#475569]">3.70–4.00 · ≥ 15 units</div>
         </div>
 
-        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white">
+        <div className="border border-[#E2E8F0] rounded-xl p-5 bg-white min-h-[124px] flex flex-col justify-between">
           <div className="text-xs text-[#475569]">Dean&apos;s List Terms</div>
           <div className="mt-1 font-mono text-3xl font-semibold text-[#0A2240] tabular-nums">
             {summary.deansListCount}
@@ -101,7 +101,7 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
       </div>
 
       {/* Main Split: Target QPI Calculator + Trajectory */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Target QPI Calculator */}
         <div className="lg:col-span-5 border border-[#E2E8F0] rounded-xl bg-white p-6 space-y-5">
           <div className="flex items-center gap-2">

@@ -81,7 +81,7 @@ export function SemesterLedger({
   return (
     <section className="border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
       {/* Semester Header Bar */}
-      <div className="px-4 sm:px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3.5 min-h-[76px] bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onToggleCollapse(semester.id)}
@@ -144,14 +144,14 @@ export function SemesterLedger({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full lg:table-fixed text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#E2E8F0] text-[11px] font-medium text-[#475569]">
                     <th className="py-2.5 pl-4 sm:pl-5 pr-2 w-28">Code</th>
                     <th className="py-2.5 px-2">Course Title</th>
                     <th className="py-2.5 px-2 text-right w-20">Units</th>
-                    <th className="py-2.5 px-2 text-center w-20">In QPI</th>
-                    <th className="py-2.5 px-2 text-right w-32">Grade</th>
+                    <th className="py-2.5 px-2 text-center w-24">In QPI</th>
+                    <th className="py-2.5 px-2 text-right w-36 lg:w-40">Grade</th>
                     {!readOnly && <th className="py-2.5 pl-1 pr-4 sm:pr-5 w-10 text-right" />}
                   </tr>
                 </thead>
@@ -164,7 +164,7 @@ export function SemesterLedger({
                         key={course.id}
                         className="hover:bg-[#F8FAFC]/70 transition-colors text-sm"
                       >
-                        <td className="py-2.5 pl-4 sm:pl-5 pr-2 font-mono text-xs font-medium text-[#0A2240] whitespace-nowrap">
+                        <td className="py-2.5 pl-4 sm:pl-5 pr-2 font-mono text-xs font-medium text-[#0A2240] whitespace-nowrap truncate">
                           {course.code}
                         </td>
                         <td className="py-2.5 px-2 text-[#0A2240] min-w-[180px]">
@@ -172,7 +172,7 @@ export function SemesterLedger({
                         </td>
                         <td className="py-2.5 px-2 text-right">
                           {readOnly ? (
-                            <span className="font-mono text-xs text-[#475569] tabular-nums">
+                            <span className="inline-flex items-center justify-end w-14 h-7 font-mono text-xs text-[#475569] tabular-nums">
                               {formatUnits(course.units)}
                             </span>
                           ) : (
@@ -191,7 +191,7 @@ export function SemesterLedger({
                                   Number.isFinite(val) && val >= 0 ? Math.min(24, val) : 0,
                                 );
                               }}
-                              className="w-14 text-right font-mono text-xs text-[#0A2240] tabular-nums bg-transparent border border-transparent hover:border-[#E2E8F0] focus:border-[#003380] focus:bg-white rounded px-1.5 py-1 focus:outline-none"
+                              className="w-14 h-7 text-right font-mono text-xs text-[#0A2240] tabular-nums bg-transparent border border-transparent hover:border-[#E2E8F0] focus:border-[#003380] focus:bg-white rounded px-1.5 focus:outline-none"
                             />
                           )}
                         </td>
@@ -205,7 +205,7 @@ export function SemesterLedger({
                                 ? 'Included in QPI calculation (click to exclude)'
                                 : 'Excluded from QPI calculation (click to include)'
                             }
-                            className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors whitespace-nowrap ${
+                            className={`w-[74px] h-7 inline-flex items-center justify-center text-[11px] font-medium rounded border transition-colors whitespace-nowrap ${
                               course.includeInQpi
                                 ? 'border-[#E2E8F0] bg-white text-[#0A2240] hover:border-[#0A2240]/40'
                                 : 'border-dashed border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0A2240]'
@@ -228,7 +228,7 @@ export function SemesterLedger({
                                   val ? (val as AdduGrade) : null,
                                 );
                               }}
-                              className={`font-mono text-xs font-medium rounded-lg border px-2.5 py-1.5 focus:outline-none focus:border-[#003380] transition-colors cursor-pointer disabled:cursor-default ${
+                              className={`w-[98px] h-8 font-mono text-xs font-medium rounded-lg border px-2 focus:outline-none focus:border-[#003380] transition-colors cursor-pointer disabled:cursor-default ${
                                 isFailure
                                   ? 'border-[#DC2626]/40 bg-red-50 text-[#DC2626]'
                                   : course.grade
@@ -243,11 +243,14 @@ export function SemesterLedger({
                                 </option>
                               ))}
                             </select>
-                            {gradePoint !== null && course.includeInQpi && (
-                              <span className="hidden lg:inline font-mono text-[11px] text-[#475569] tabular-nums w-9 text-right">
-                                {(gradePoint * course.units).toFixed(1)}
-                              </span>
-                            )}
+                            <span
+                              className="hidden lg:inline font-mono text-[11px] text-[#475569] tabular-nums w-9 text-right"
+                              aria-hidden={gradePoint === null || !course.includeInQpi}
+                            >
+                              {gradePoint !== null && course.includeInQpi
+                                ? (gradePoint * course.units).toFixed(1)
+                                : ''}
+                            </span>
                           </div>
                         </td>
                         {!readOnly && (

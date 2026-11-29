@@ -5,6 +5,8 @@ import {
   ChevronsUpDown,
   Eraser,
   Plus,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import {
   ProgramSwitchModal,
@@ -85,19 +87,37 @@ export default function App() {
   const [addingTerm, setAddingTerm] = useState(false);
   const [newTermYear, setNewTermYear] = useState<number>(1);
   const [newTermCode, setNewTermCode] = useState<TermCode>('1');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; canUndo?: boolean } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cloudSyncTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const skipNextCloudSaveRef = useRef(false);
   const roadmapRef = useRef(roadmap);
   roadmapRef.current = roadmap;
+  const undoStackRef = useRef<{ snapshot: RoadmapState; description: string }[]>([]);
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    window.setTimeout(() => {
-      setToastMessage((curr) => (curr === message ? null : curr));
-    }, 3200);
+  const showToast = useCallback(
+    (message: string, options?: { canUndo?: boolean; duration?: number }) => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({ message, canUndo: options?.canUndo });
+      const duration = options?.duration ?? 3200;
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, duration);
+    },
+    [],
+  );
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
   }, []);
 
   // Listen to URL hash changes for shared snapshots
@@ -216,6 +236,10 @@ export default function App() {
 
   // Program selection & switching
   const applyProgramSelection = (program: ProgramTemplate, preserveGrades: boolean) => {
+    undoStackRef.current = [
+      ...undoStackRef.current.slice(-29),
+      { snapshot: roadmapRef.current, description: `Switch to ${program.code}` },
+    ];
     const preserved = preserveGrades ? collectGradesByCourseCode(roadmap) : undefined;
     const next = buildRoadmapFromProgram(program, preserved);
     setRoadmap(next);
@@ -233,6 +257,10 @@ export default function App() {
   };
 
   const handleSelectCustom = () => {
+    undoStackRef.current = [
+      ...undoStackRef.current.slice(-29),
+      { snapshot: roadmapRef.current, description: 'Switch to custom plan' },
+    ];
     setRoadmap(createBlankRoadmap());
     showToast('Switched to a custom academic plan.');
   };
@@ -252,12 +280,63 @@ export default function App() {
   };
 
   // Course & Semester Mutations
-  const mutateRoadmap = useCallback((updater: (prev: RoadmapState) => RoadmapState) => {
-    setRoadmap((prev) => ({
-      ...updater(prev),
+  const mutateRoadmap = useCallback(
+    (updater: (prev: RoadmapState) => RoadmapState, undoDescription?: string) => {
+      if (undoDescription) {
+        undoStackRef.current = [
+          ...undoStackRef.current.slice(-29),
+          { snapshot: roadmapRef.current, description: undoDescription },
+        ];
+      }
+      setRoadmap((prev) => ({
+        ...updater(prev),
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [],
+  );
+
+  const handleUndo = useCallback(() => {
+    if (snapshotPreview) return;
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return;
+    const last = stack[stack.length - 1];
+    undoStackRef.current = stack.slice(0, -1);
+    setRoadmap({
+      ...last.snapshot,
       updatedAt: new Date().toISOString(),
-    }));
-  }, []);
+    });
+    const restoredMsg = last.description.startsWith('Removed ')
+      ? `Restored ${last.description.slice(8)}`
+      : `Undid ${last.description.charAt(0).toLowerCase()}${last.description.slice(1)}`;
+    showToast(restoredMsg, { duration: 2400 });
+  }, [snapshotPreview, showToast]);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const isUndoShortcut =
+        (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z';
+      if (!isUndoShortcut) return;
+
+      const target = e.target as HTMLElement | null;
+      const isTextEditing =
+        target &&
+        (target.tagName === 'TEXTAREA' ||
+          (target.tagName === 'INPUT' &&
+            !['button', 'checkbox', 'radio', 'submit'].includes(
+              (target as HTMLInputElement).type,
+            )) ||
+          target.isContentEditable);
+      if (isTextEditing) return;
+
+      if (snapshotPreview || undoStackRef.current.length === 0) return;
+      e.preventDefault();
+      handleUndo();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, snapshotPreview]);
 
   const handleToggleCollapse = (semesterId: string) => {
     if (snapshotPreview) {
@@ -293,135 +372,178 @@ export default function App() {
     courseId: string,
     grade: AdduGrade | null,
   ) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? {
-              ...s,
-              courses: s.courses.map((c) => (c.id === courseId ? { ...c, grade } : c)),
-            }
-          : s,
-      ),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const course = sem?.courses.find((c) => c.id === courseId);
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? {
+                ...s,
+                courses: s.courses.map((c) => (c.id === courseId ? { ...c, grade } : c)),
+              }
+            : s,
+        ),
+      }),
+      `Grade change on ${course?.code ?? 'course'}`,
+    );
   };
 
   const handleToggleCourseQpi = (semesterId: string, courseId: string) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? {
-              ...s,
-              courses: s.courses.map((c) =>
-                c.id === courseId ? { ...c, includeInQpi: !c.includeInQpi } : c,
-              ),
-            }
-          : s,
-      ),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const course = sem?.courses.find((c) => c.id === courseId);
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? {
+                ...s,
+                courses: s.courses.map((c) =>
+                  c.id === courseId ? { ...c, includeInQpi: !c.includeInQpi } : c,
+                ),
+              }
+            : s,
+        ),
+      }),
+      `QPI toggle on ${course?.code ?? 'course'}`,
+    );
   };
 
   const handleUpdateCourseUnits = (semesterId: string, courseId: string, units: number) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? {
-              ...s,
-              courses: s.courses.map((c) => (c.id === courseId ? { ...c, units } : c)),
-            }
-          : s,
-      ),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const course = sem?.courses.find((c) => c.id === courseId);
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? {
+                ...s,
+                courses: s.courses.map((c) => (c.id === courseId ? { ...c, units } : c)),
+              }
+            : s,
+        ),
+      }),
+      `Units update on ${course?.code ?? 'course'}`,
+    );
   };
 
   const handleDeleteCourse = (semesterId: string, courseId: string) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
-          : s,
-      ),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const deleted = sem?.courses.find((c) => c.id === courseId);
+    const label = deleted?.code?.trim() || deleted?.title?.trim() || 'course';
+
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
+            : s,
+        ),
+      }),
+      `Removed ${label}`,
+    );
+
+    showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
   };
 
   const handleAddCourse = (
     semesterId: string,
     course: { code: string; title: string; units: number; includeInQpi: boolean },
   ) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? {
-              ...s,
-              courses: [
-                ...s.courses,
-                {
-                  id: createClientId('crs'),
-                  code: course.code,
-                  title: course.title,
-                  units: course.units,
-                  grade: null,
-                  includeInQpi: course.includeInQpi,
-                },
-              ],
-            }
-          : s,
-      ),
-    }));
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? {
+                ...s,
+                courses: [
+                  ...s.courses,
+                  {
+                    id: createClientId('crs'),
+                    code: course.code,
+                    title: course.title,
+                    units: course.units,
+                    grade: null,
+                    includeInQpi: course.includeInQpi,
+                  },
+                ],
+              }
+            : s,
+        ),
+      }),
+      `Added ${course.code}`,
+    );
   };
 
   const handleClearSemesterGrades = (semesterId: string) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) =>
-        s.id === semesterId
-          ? { ...s, courses: s.courses.map((c) => ({ ...c, grade: null })) }
-          : s,
-      ),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) =>
+          s.id === semesterId
+            ? { ...s, courses: s.courses.map((c) => ({ ...c, grade: null })) }
+            : s,
+        ),
+      }),
+      `Cleared grades in ${sem?.label ?? 'term'}`,
+    );
   };
 
   const handleDeleteSemester = (semesterId: string) => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.filter((s) => s.id !== semesterId),
-    }));
+    const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const label = sem?.label ?? 'semester';
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.filter((s) => s.id !== semesterId),
+      }),
+      `Removed ${label}`,
+    );
+    showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
   };
 
   const handleAddSemester = (e: React.FormEvent) => {
     e.preventDefault();
     const label = formatSemesterTitle(newTermYear, newTermCode);
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: sortSemestersChronologically([
-        ...prev.semesters,
-        {
-          id: createClientId('sem'),
-          yearLevel: newTermYear,
-          termCode: newTermCode,
-          label,
-          collapsed: false,
-          courses: [],
-        },
-      ]),
-    }));
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: sortSemestersChronologically([
+          ...prev.semesters,
+          {
+            id: createClientId('sem'),
+            yearLevel: newTermYear,
+            termCode: newTermCode,
+            label,
+            collapsed: false,
+            courses: [],
+          },
+        ]),
+      }),
+      `Added ${label}`,
+    );
     setAddingTerm(false);
     showToast(`Added ${label}.`);
   };
 
   const handleClearAllGrades = () => {
-    mutateRoadmap((prev) => ({
-      ...prev,
-      semesters: prev.semesters.map((s) => ({
-        ...s,
-        courses: s.courses.map((c) => ({ ...c, grade: null })),
-      })),
-    }));
-    showToast('Cleared all letter grades.');
+    mutateRoadmap(
+      (prev) => ({
+        ...prev,
+        semesters: prev.semesters.map((s) => ({
+          ...s,
+          courses: s.courses.map((c) => ({ ...c, grade: null })),
+        })),
+      }),
+      'Cleared all grades',
+    );
+    showToast('Cleared all letter grades.', { canUndo: true, duration: 6000 });
   };
 
   // Share & JSON Export/Import
@@ -803,14 +925,35 @@ export default function App() {
         onCancel={() => setConflictCloudRoadmap(null)}
       />
 
-      {/* Minimal Toast */}
-      {toastMessage && (
+      {/* Bottom Notification / Undo Popup */}
+      {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 px-4 py-2.5 bg-[#0A2240] text-white text-xs font-medium rounded-lg shadow-lg"
+          className="fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2.5rem))] h-12 flex items-center justify-between gap-3 px-4 bg-[#0A2240] text-white text-xs font-medium rounded-xl shadow-lg"
         >
-          {toastMessage}
+          <span className="flex-1 min-w-0 truncate">{toast.message}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {toast.canUndo && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                title="Undo (Ctrl+Z)"
+                className="h-7 px-2.5 bg-white text-[#0A2240] rounded-md font-semibold hover:bg-slate-100 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>Undo</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismissToast}
+              aria-label="Dismiss notification"
+              className="w-7 h-7 inline-flex items-center justify-center text-white/70 hover:text-white rounded-md transition-colors shrink-0"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
     </div>

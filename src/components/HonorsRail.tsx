@@ -30,7 +30,7 @@ export function HonorsRail({
   return (
     <aside className="space-y-5 lg:sticky lg:top-24">
       {/* Primary Cumulative QPI Card */}
-      <div className="border border-[#E2E8F0] rounded-xl bg-white p-6">
+      <div className="border border-[#E2E8F0] rounded-xl bg-white p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[#475569]">Cumulative QPI</p>
@@ -107,7 +107,7 @@ export function HonorsRail({
       </div>
 
       {/* Term Honors Summary */}
-      <div className="border border-[#E2E8F0] rounded-xl bg-[#F8FAFC] p-5 space-y-3">
+      <div className="border border-[#E2E8F0] rounded-xl bg-[#F8FAFC] p-5 sm:p-6 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[#0A2240]">Semestral Honors</h3>
           <button
@@ -119,11 +119,11 @@ export function HonorsRail({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-3">
+        <div className="grid grid-cols-2 gap-3 items-stretch">
+          <div className="bg-white border border-[#E2E8F0] rounded-lg p-3.5 min-h-[92px] flex flex-col justify-between">
             <div className="flex items-center gap-1.5 text-xs text-[#475569]">
-              <Award className="w-3.5 h-3.5 text-[#0A2240]" aria-hidden="true" />
-              <span>President&apos;s List</span>
+              <Award className="w-3.5 h-3.5 text-[#0A2240] shrink-0" aria-hidden="true" />
+              <span className="truncate">President&apos;s List</span>
             </div>
             <div className="mt-1 font-mono text-xl font-semibold text-[#0A2240] tabular-nums">
               {summary.presidentsListCount}
@@ -131,10 +131,10 @@ export function HonorsRail({
             <div className="text-[11px] text-[#475569] tabular-nums">3.70–4.00 · ≥15u</div>
           </div>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-3">
+          <div className="bg-white border border-[#E2E8F0] rounded-lg p-3.5 min-h-[92px] flex flex-col justify-between">
             <div className="flex items-center gap-1.5 text-xs text-[#475569]">
-              <Award className="w-3.5 h-3.5 text-[#003380]" aria-hidden="true" />
-              <span>Dean&apos;s List</span>
+              <Award className="w-3.5 h-3.5 text-[#003380] shrink-0" aria-hidden="true" />
+              <span className="truncate">Dean&apos;s List</span>
             </div>
             <div className="mt-1 font-mono text-xl font-semibold text-[#0A2240] tabular-nums">
               {summary.deansListCount}
@@ -145,7 +145,7 @@ export function HonorsRail({
       </div>
 
       {/* Share & Backup Actions */}
-      <div className="border border-[#E2E8F0] rounded-xl bg-white p-5 space-y-2.5">
+      <div className="border border-[#E2E8F0] rounded-xl bg-white p-5 sm:p-6 space-y-2.5">
         <h3 className="text-xs font-semibold text-[#475569] mb-3">
           Share &amp; Portability
         </h3>
