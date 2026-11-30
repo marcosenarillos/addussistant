@@ -24,6 +24,14 @@ export function saveLocalRoadmap(roadmap: RoadmapState): void {
   }
 }
 
+export function clearLocalRoadmap(): void {
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function validateAndSanitizeRoadmap(input: unknown): RoadmapState | null {
   if (!input || typeof input !== 'object') return null;
   const obj = input as Record<string, unknown>;

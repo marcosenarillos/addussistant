@@ -1,63 +1,49 @@
-import { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { ChevronDown, Cloud, LogOut, Menu, Moon, RefreshCw, Sun } from 'lucide-react';
-import type { ThemeMode } from '../hooks/useTheme';
+import { Menu, Settings, User as UserIcon } from 'lucide-react';
 import type { CloudSyncStatus, WorkspaceView } from '../types/qpi';
 import { BrandLogo } from './BrandLogo';
+
+export type UtilityModalType =
+  | 'help'
+  | 'account'
+  | 'settings'
+  | 'privacy'
+  | 'about'
+  | 'erase'
+  | null;
 
 interface TopBarProps {
   activeView: WorkspaceView;
   onOpenMobileSidebar: () => void;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   user: User | null;
   syncStatus: CloudSyncStatus;
-  onSignIn: () => void;
-  onSignOut: () => void;
-  onForceSync: () => void;
-  authBusy: boolean;
+  onOpenUtilityModal: (modal: Exclude<UtilityModalType, null>) => void;
 }
 
 const VIEW_TITLES: Record<WorkspaceView, string> = {
   planner: 'Course Roadmap & QPI Planner',
   honors: 'Honors & Target QPI',
+  flowchart: 'Prerequisite & Course Flowchart',
   curricula: 'Official AdDU Curricula',
   guide: 'AdDU 4.0 QPI Guide',
+  schedule: 'Class Schedule & Conflict Builder',
+  attendance: 'Absence & Cut Tracker (20% Rule)',
+  deliverables: 'Term Deliverable & Exam Planner',
+  campus: 'Jacinto Campus Room Decoder & Portals',
 };
 
 export function TopBar({
   activeView,
   onOpenMobileSidebar,
-  theme,
-  onToggleTheme,
   user,
   syncStatus,
-  onSignIn,
-  onSignOut,
-  onForceSync,
-  authBusy,
+  onOpenUtilityModal,
 }: TopBarProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  const syncLabel =
-    syncStatus === 'syncing'
-      ? 'Syncing…'
-      : syncStatus === 'synced'
-        ? 'Cloud Synced'
-        : syncStatus === 'error'
-          ? 'Sync Error'
-          : 'Local Only';
+  const accountLabel = user
+    ? `Account (${user.displayName || user.email || 'Signed in'}${
+        syncStatus === 'syncing' ? ' · Syncing' : syncStatus === 'error' ? ' · Sync issue' : ''
+      })`
+    : 'Sign in or manage Google sync';
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#0B1221]/95 backdrop-blur-sm border-b border-[#E2E8F0] dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-4 shrink-0">
@@ -90,89 +76,39 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Right: Theme Toggle + Primary Google Sync Action */}
-      <div className="flex items-center gap-2.5 shrink-0" ref={menuRef}>
+      {/* Right: Help, Profile, and Settings Utility Controls */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          aria-pressed={theme === 'dark'}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="h-9 px-3 text-xs sm:text-sm font-medium text-[#0A2240] dark:text-slate-200 bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
+          onClick={() => onOpenUtilityModal('help')}
+          className="h-10 px-3 text-sm font-medium text-[#475569] dark:text-slate-300 hover:text-[#0A2240] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800/80 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
         >
-          {theme === 'dark' ? (
-            <>
-              <Sun className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Light</span>
-            </>
-          ) : (
-            <>
-              <Moon className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Dark</span>
-            </>
-          )}
+          Help
         </button>
 
-        {!user ? (
-          <button
-            type="button"
-            onClick={onSignIn}
-            disabled={authBusy}
-            className="h-9 px-4 text-xs sm:text-sm font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
-          >
-            {authBusy ? 'Connecting…' : 'Sync with Google'}
-          </button>
-        ) : (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              className="h-9 flex items-center gap-2 px-3 text-sm font-medium text-[#0A2240] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
-            >
-              <Cloud className="w-4 h-4 text-[#003380] dark:text-blue-400 shrink-0" aria-hidden="true" />
-              <span className="max-w-[130px] truncate">
-                {user.displayName || user.email || 'Google Account'}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#475569] dark:text-slate-400 shrink-0" aria-hidden="true" />
-            </button>
+        <button
+          type="button"
+          onClick={() => onOpenUtilityModal('account')}
+          aria-label={accountLabel}
+          title={accountLabel}
+          className={`relative w-10 h-10 rounded-full border flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 ${
+            user
+              ? 'border-[#003380] dark:border-blue-400 bg-[#F8FAFC] dark:bg-slate-800 text-[#0A2240] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+              : 'border-dashed border-[#94A3B8] dark:border-slate-600 text-[#475569] dark:text-slate-300 hover:border-[#0A2240] dark:hover:border-slate-400 hover:text-[#0A2240] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800/80'
+          }`}
+        >
+          <UserIcon className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
 
-            {menuOpen && (
-              <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-lg py-2 z-40">
-                <div className="px-4 py-2 border-b border-[#E2E8F0] dark:border-slate-800">
-                  <p className="text-xs font-medium text-[#0A2240] dark:text-slate-100 truncate">
-                    {user.displayName || 'Signed in'}
-                  </p>
-                  <p className="text-xs text-[#475569] dark:text-slate-400 truncate">{user.email}</p>
-                  <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1">
-                    Status: {syncLabel}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onForceSync();
-                  }}
-                  className="w-full px-4 py-2 text-left text-sm text-[#0A2240] dark:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 flex items-center gap-2.5 transition-colors"
-                >
-                  <RefreshCw className="w-4 h-4 text-[#475569] dark:text-slate-400" aria-hidden="true" />
-                  <span>Sync Now</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSignOut();
-                  }}
-                  className="w-full px-4 py-2 text-left text-sm text-[#DC2626] dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 flex items-center gap-2.5 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" aria-hidden="true" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => onOpenUtilityModal('settings')}
+          aria-label="Settings"
+          title="Settings"
+          className="w-10 h-10 rounded-lg text-[#475569] dark:text-slate-300 hover:text-[#0A2240] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800/80 flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
+        >
+          <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

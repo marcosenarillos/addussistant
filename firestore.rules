@@ -62,6 +62,50 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidSuite(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'scheduleItems',
+        'attendanceCourses',
+        'deliverables',
+        'formationGoalHours',
+        'prerequisiteOverrides',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'scheduleItems',
+        'attendanceCourses',
+        'deliverables',
+        'formationGoalHours',
+        'prerequisiteOverrides',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.scheduleItems is list
+      && data.scheduleItems.size() <= 40
+      && (data.scheduleItems.size() == 0 || data.scheduleItems[0] is map)
+      && data.attendanceCourses is list
+      && data.attendanceCourses.size() <= 30
+      && (data.attendanceCourses.size() == 0 || data.attendanceCourses[0] is map)
+      && data.deliverables is list
+      && data.deliverables.size() <= 120
+      && (data.deliverables.size() == 0 || data.deliverables[0] is map)
+      && (data.formationGoalHours is int || data.formationGoalHours is float)
+      && data.formationGoalHours >= 0
+      && data.formationGoalHours <= 500
+      && data.prerequisiteOverrides is list
+      && data.prerequisiteOverrides.size() <= 80
+      && (data.prerequisiteOverrides.size() == 0 || data.prerequisiteOverrides[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     match /users/{userId}/roadmaps/{roadmapId} {
       allow get: if isOwner(userId) && isValidId(userId) && isValidId(roadmapId);
       allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
@@ -89,6 +133,36 @@ service cloud.firestore {
         ]);
 
       allow delete: if isOwner(userId) && isValidId(userId) && isValidId(roadmapId);
+    }
+
+    match /users/{userId}/suite/{suiteId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(suiteId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(suiteId)
+        && isValidSuite(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(suiteId)
+        && isValidSuite(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'scheduleItems',
+          'attendanceCourses',
+          'deliverables',
+          'formationGoalHours',
+          'prerequisiteOverrides',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(suiteId);
     }
   }
 }

@@ -1,4 +1,15 @@
-import { Award, BookOpen, GraduationCap, LayoutList, X } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  CheckSquare,
+  GitFork,
+  GraduationCap,
+  LayoutList,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
 import type { WorkspaceView } from '../types/qpi';
 import { BrandLogo } from './BrandLogo';
 
@@ -11,12 +22,14 @@ interface SidebarProps {
   cumulativeQpiLabel: string;
 }
 
-const NAV_ITEMS: {
+interface NavItem {
   id: WorkspaceView;
   label: string;
   description: string;
   icon: typeof LayoutList;
-}[] = [
+}
+
+const ROADMAP_NAV_ITEMS: NavItem[] = [
   {
     id: 'planner',
     label: 'Planner',
@@ -28,6 +41,12 @@ const NAV_ITEMS: {
     label: 'Honors',
     description: 'Dean’s List & targets',
     icon: Award,
+  },
+  {
+    id: 'flowchart',
+    label: 'Flowchart',
+    description: 'AdDU prerequisites & chains',
+    icon: GitFork,
   },
   {
     id: 'curricula',
@@ -43,6 +62,33 @@ const NAV_ITEMS: {
   },
 ];
 
+const SUITE_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'schedule',
+    label: 'Schedule',
+    description: 'Weekly grid & conflicts',
+    icon: CalendarClock,
+  },
+  {
+    id: 'attendance',
+    label: 'Cut Tracker',
+    description: '20% rule & FD guard',
+    icon: ShieldAlert,
+  },
+  {
+    id: 'deliverables',
+    label: 'Deliverables',
+    description: 'Exams & NSTP/ASF hours',
+    icon: CheckSquare,
+  },
+  {
+    id: 'campus',
+    label: 'Jacinto & Portals',
+    description: 'Room decoder & AdDU links',
+    icon: Building2,
+  },
+];
+
 export function Sidebar({
   activeView,
   onSelectView,
@@ -54,6 +100,47 @@ export function Sidebar({
   const handleNavClick = (view: WorkspaceView) => {
     onSelectView(view);
     onCloseMobile();
+  };
+
+  const renderNavButton = (item: NavItem) => {
+    const Icon = item.icon;
+    const isActive = activeView === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleNavClick(item.id)}
+        aria-current={isActive ? 'page' : undefined}
+        className={`w-full px-3.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 ${
+          isActive
+            ? 'bg-[#0A2240] dark:bg-blue-600 text-white shadow-xs'
+            : 'text-[#475569] dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-100'
+        }`}
+      >
+        <Icon
+          className={`w-4 h-4 shrink-0 ${
+            isActive ? 'text-white' : 'text-[#475569] dark:text-slate-400'
+          }`}
+          aria-hidden="true"
+        />
+        <div className="min-w-0">
+          <div
+            className={`text-sm font-medium leading-tight whitespace-nowrap ${
+              isActive ? 'text-white' : 'text-[#0A2240] dark:text-slate-100'
+            }`}
+          >
+            {item.label}
+          </div>
+          <div
+            className={`text-[11px] leading-tight mt-0.5 truncate ${
+              isActive ? 'text-white/80' : 'text-[#475569] dark:text-slate-400'
+            }`}
+          >
+            {item.description}
+          </div>
+        </div>
+      </button>
+    );
   };
 
   const sidebarContent = (
@@ -81,48 +168,21 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Navigation Buttons */}
-      <nav aria-label="Workspace navigation" className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNavClick(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 ${
-                isActive
-                  ? 'bg-[#0A2240] dark:bg-blue-600 text-white shadow-xs'
-                  : 'text-[#475569] dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-100'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-white' : 'text-[#475569] dark:text-slate-400'
-                }`}
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <div
-                  className={`text-sm font-medium leading-tight whitespace-nowrap ${
-                    isActive ? 'text-white' : 'text-[#0A2240] dark:text-slate-100'
-                  }`}
-                >
-                  {item.label}
-                </div>
-                <div
-                  className={`text-[11px] leading-tight mt-0.5 truncate ${
-                    isActive ? 'text-white/80' : 'text-[#475569] dark:text-slate-400'
-                  }`}
-                >
-                  {item.description}
-                </div>
-              </div>
-            </button>
-          );
-        })}
+      {/* Navigation Sections */}
+      <nav aria-label="Workspace navigation" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        <div>
+          <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-500">
+            Academic Roadmap
+          </p>
+          <div className="space-y-1">{ROADMAP_NAV_ITEMS.map(renderNavButton)}</div>
+        </div>
+
+        <div>
+          <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-500">
+            Term &amp; Campus Tools
+          </p>
+          <div className="space-y-1">{SUITE_NAV_ITEMS.map(renderNavButton)}</div>
+        </div>
       </nav>
 
       {/* Quiet Bottom Active Context */}

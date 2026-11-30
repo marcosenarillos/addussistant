@@ -34,6 +34,7 @@ export interface ProgramSubjectTemplate {
   units: number;
   semester: string;
   yearLevel: string;
+  prerequisites?: string[];
 }
 
 export type ProgramCategory = 'COLLEGIATE' | 'GRADUATE' | 'POST-GRADUATE' | 'LAW';
@@ -92,6 +93,15 @@ export interface RoadmapSummary {
   orderedSemesterSummaries: SemesterSummary[];
 }
 
-export type WorkspaceView = 'planner' | 'honors' | 'curricula' | 'guide';
+export type WorkspaceView =
+  | 'planner'
+  | 'honors'
+  | 'flowchart'
+  | 'curricula'
+  | 'guide'
+  | 'schedule'
+  | 'attendance'
+  | 'deliverables'
+  | 'campus';
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';

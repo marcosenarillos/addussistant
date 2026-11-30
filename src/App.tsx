@@ -13,20 +13,33 @@ import {
   ShareSnapshotModal,
   SyncConflictModal,
 } from './components/ActionModals';
+import { CampusHubView } from './components/CampusHubView';
 import { CurriculumBrowserView } from './components/CurriculumBrowserView';
+import { CutTrackerView } from './components/CutTrackerView';
+import { DeliverablesView } from './components/DeliverablesView';
+import { FlowchartView } from './components/FlowchartView';
 import { GuideView } from './components/GuideView';
 import { HonorsCalculatorView } from './components/HonorsCalculatorView';
 import { HonorsRail } from './components/HonorsRail';
 import { ProgramDropdown } from './components/ProgramDropdown';
+import { ScheduleBuilderView } from './components/ScheduleBuilderView';
 import { SemesterLedger } from './components/SemesterLedger';
 import { Sidebar } from './components/Sidebar';
-import { TopBar } from './components/TopBar';
+import { TopBar, type UtilityModalType } from './components/TopBar';
+import { UtilityModals } from './components/UtilityModals';
 import { useTheme } from './hooks/useTheme';
-import { fetchLiveAdduCatalog, findProgramByCode, getBundledCatalog } from './lib/curriculumCatalog';
+import {
+  fetchLiveAdduCatalog,
+  fetchProgramPrerequisites,
+  findProgramByCode,
+  getBundledCatalog,
+} from './lib/curriculumCatalog';
 import {
   auth,
   loadCloudRoadmap,
+  loadCloudSuite,
   saveCloudRoadmap,
+  saveCloudSuite,
   signInWithGoogle,
   signOutUser,
 } from './lib/firebase';
@@ -42,12 +55,15 @@ import {
   sortSemestersChronologically,
 } from './lib/qpiEngine';
 import {
+  clearLocalRoadmap,
   decodeSnapshotFromHash,
   encodeSnapshotUrl,
   loadLocalRoadmap,
   saveLocalRoadmap,
   validateAndSanitizeRoadmap,
 } from './lib/storage';
+import { createInitialSuiteState, normalizeCourseCode } from './lib/suiteEngine';
+import { clearLocalSuite, loadLocalSuite, saveLocalSuite } from './lib/suiteStorage';
 import type {
   AdduGrade,
   CloudSyncStatus,
@@ -56,6 +72,21 @@ import type {
   TermCode,
   WorkspaceView,
 } from './types/qpi';
+import type {
+  AttendanceCourse,
+  DeliverableItem,
+  ScheduleItem,
+  SuiteState,
+} from './types/suite';
+
+function hasAnySuiteData(suite: SuiteState): boolean {
+  return (
+    suite.scheduleItems.length > 0 ||
+    suite.attendanceCourses.length > 0 ||
+    suite.deliverables.length > 0 ||
+    suite.prerequisiteOverrides.length > 0
+  );
+}
 
 function createInitialRoadmap(catalog: ProgramTemplate[]): RoadmapState {
   const local = loadLocalRoadmap();
@@ -73,18 +104,24 @@ export default function App() {
     typeof window !== 'undefined' ? decodeSnapshotFromHash(window.location.hash) : null,
   );
 
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [activeView, setActiveView] = useState<WorkspaceView>('planner');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [activeUtilityModal, setActiveUtilityModal] = useState<UtilityModalType>(null);
+  const [previousUtilityModal, setPreviousUtilityModal] = useState<UtilityModalType>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('local');
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
 
+  const [suite, setSuite] = useState<SuiteState>(() => loadLocalSuite());
+  const [syncingPrerequisites, setSyncingPrerequisites] = useState(false);
+
   const [pendingProgramSwitch, setPendingProgramSwitch] = useState<ProgramTemplate | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [conflictCloudRoadmap, setConflictCloudRoadmap] = useState<RoadmapState | null>(null);
+  const [conflictCloudSuite, setConflictCloudSuite] = useState<SuiteState | null>(null);
 
   const [addingTerm, setAddingTerm] = useState(false);
   const [newTermYear, setNewTermYear] = useState<number>(1);
@@ -93,11 +130,20 @@ export default function App() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cloudSyncTimerRef = useRef<number | null>(null);
+  const suiteCloudSyncTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const skipNextCloudSaveRef = useRef(false);
+  const skipNextSuiteCloudSaveRef = useRef(false);
   const roadmapRef = useRef(roadmap);
   roadmapRef.current = roadmap;
-  const undoStackRef = useRef<{ snapshot: RoadmapState; description: string }[]>([]);
+  const suiteRef = useRef(suite);
+  suiteRef.current = suite;
+  const undoStackRef = useRef<
+    (
+      | { kind: 'roadmap'; snapshot: RoadmapState; description: string }
+      | { kind: 'suite'; snapshot: SuiteState; description: string }
+    )[]
+  >([]);
 
   const showToast = useCallback(
     (message: string, options?: { canUndo?: boolean; duration?: number }) => {
@@ -174,8 +220,44 @@ export default function App() {
     };
   }, [roadmap, user]);
 
+  // Save localStorage on every suite update + debounced cloud sync if signed in
+  useEffect(() => {
+    saveLocalSuite(suite);
+
+    if (!user) return;
+    if (skipNextSuiteCloudSaveRef.current) {
+      skipNextSuiteCloudSaveRef.current = false;
+      return;
+    }
+
+    if (suiteCloudSyncTimerRef.current) {
+      window.clearTimeout(suiteCloudSyncTimerRef.current);
+    }
+
+    setSyncStatus('syncing');
+    suiteCloudSyncTimerRef.current = window.setTimeout(async () => {
+      try {
+        await saveCloudSuite(user.uid, suite);
+        setSyncStatus('synced');
+      } catch (error) {
+        console.error('Suite cloud save error:', error);
+        setSyncStatus('error');
+      }
+    }, 850);
+
+    return () => {
+      if (suiteCloudSyncTimerRef.current) {
+        window.clearTimeout(suiteCloudSyncTimerRef.current);
+      }
+    };
+  }, [suite, user]);
+
   const activeRoadmap = snapshotPreview ?? roadmap;
   const summary = useMemo(() => calculateRoadmapSummary(activeRoadmap), [activeRoadmap]);
+  const activeProgramTemplate = useMemo(
+    () => findProgramByCode(catalog, activeRoadmap.programCode),
+    [catalog, activeRoadmap.programCode],
+  );
 
   // Google Sign-In & Cloud Reconciliation
   const handleSignIn = async () => {
@@ -183,28 +265,52 @@ export default function App() {
     try {
       const signedInUser = await signInWithGoogle();
       setSyncStatus('syncing');
-      const cloudData = await loadCloudRoadmap(signedInUser.uid);
+      const [cloudData, cloudSuiteData] = await Promise.all([
+        loadCloudRoadmap(signedInUser.uid),
+        loadCloudSuite(signedInUser.uid),
+      ]);
       const localData = roadmapRef.current;
+      const localSuite = suiteRef.current;
+
+      // Reconcile suite doc when no roadmap conflict forces modal choice
+      const syncSuiteSilently = async () => {
+        if (!cloudSuiteData) {
+          await saveCloudSuite(signedInUser.uid, localSuite);
+        } else if (!hasAnySuiteData(localSuite)) {
+          skipNextSuiteCloudSaveRef.current = true;
+          setSuite(cloudSuiteData);
+        }
+      };
 
       if (!cloudData) {
-        await saveCloudRoadmap(signedInUser.uid, localData);
+        await Promise.all([
+          saveCloudRoadmap(signedInUser.uid, localData),
+          cloudSuiteData ? Promise.resolve() : saveCloudSuite(signedInUser.uid, localSuite),
+        ]);
+        if (cloudSuiteData && !hasAnySuiteData(localSuite)) {
+          skipNextSuiteCloudSaveRef.current = true;
+          setSuite(cloudSuiteData);
+        }
         setSyncStatus('synced');
-        showToast('Signed in and backed up your current plan to Google Cloud.');
+        showToast('Signed in and backed up your AdDUssistant workspace to Google Cloud.');
       } else {
         const localHasGrades = hasAnyEnteredGrades(localData);
         const cloudSerialized = JSON.stringify(cloudData.semesters);
         const localSerialized = JSON.stringify(localData.semesters);
 
         if (cloudSerialized === localSerialized && cloudData.programCode === localData.programCode) {
+          await syncSuiteSilently();
           setSyncStatus('synced');
-          showToast('Signed in. Your plan is in sync.');
+          showToast('Signed in. Your workspace is in sync.');
         } else if (!localHasGrades) {
           skipNextCloudSaveRef.current = true;
           setRoadmap(cloudData);
+          await syncSuiteSilently();
           setSyncStatus('synced');
-          showToast(`Loaded your saved ${cloudData.programCode} roadmap from Google Cloud.`);
+          showToast(`Loaded your saved ${cloudData.programCode} workspace from Google Cloud.`);
         } else {
           setConflictCloudRoadmap(cloudData);
+          setConflictCloudSuite(cloudSuiteData);
         }
       }
     } catch (error) {
@@ -226,9 +332,12 @@ export default function App() {
     if (!user) return;
     setSyncStatus('syncing');
     try {
-      await saveCloudRoadmap(user.uid, roadmap);
+      await Promise.all([
+        saveCloudRoadmap(user.uid, roadmap),
+        saveCloudSuite(user.uid, suite),
+      ]);
       setSyncStatus('synced');
-      showToast('Saved latest changes to Google Cloud.');
+      showToast('Saved latest roadmap and suite tools to Google Cloud.');
     } catch (error) {
       console.error(error);
       setSyncStatus('error');
@@ -240,7 +349,7 @@ export default function App() {
   const applyProgramSelection = (program: ProgramTemplate, preserveGrades: boolean) => {
     undoStackRef.current = [
       ...undoStackRef.current.slice(-29),
-      { snapshot: roadmapRef.current, description: `Switch to ${program.code}` },
+      { kind: 'roadmap', snapshot: roadmapRef.current, description: `Switch to ${program.code}` },
     ];
     const preserved = preserveGrades ? collectGradesByCourseCode(roadmap) : undefined;
     const next = buildRoadmapFromProgram(program, preserved);
@@ -261,7 +370,7 @@ export default function App() {
   const handleSelectCustom = () => {
     undoStackRef.current = [
       ...undoStackRef.current.slice(-29),
-      { snapshot: roadmapRef.current, description: 'Switch to custom plan' },
+      { kind: 'roadmap', snapshot: roadmapRef.current, description: 'Switch to custom plan' },
     ];
     setRoadmap(createBlankRoadmap());
     showToast('Switched to a custom academic plan.');
@@ -281,16 +390,59 @@ export default function App() {
     }
   };
 
+  const handleSyncLivePrerequisites = async (programCode: string) => {
+    setSyncingPrerequisites(true);
+    try {
+      const prereqMap = await fetchProgramPrerequisites(programCode);
+      setCatalog((prev) =>
+        prev.map((prog) => {
+          if (prog.code.toLowerCase() !== programCode.toLowerCase()) return prog;
+          return {
+            ...prog,
+            subjects: prog.subjects.map((s) => {
+              const livePrereqs = prereqMap[s.subjNo.trim().toUpperCase()];
+              return livePrereqs ? { ...s, prerequisites: livePrereqs } : s;
+            }),
+          };
+        }),
+      );
+      showToast(
+        `Synced ${Object.keys(prereqMap).length} prerequisite courses for ${programCode}.`,
+      );
+    } catch (error) {
+      console.error(error);
+      showToast('Could not reach AdDU prerequisite feed; using bundled data.');
+    } finally {
+      setSyncingPrerequisites(false);
+    }
+  };
+
   // Course & Semester Mutations
   const mutateRoadmap = useCallback(
     (updater: (prev: RoadmapState) => RoadmapState, undoDescription?: string) => {
       if (undoDescription) {
         undoStackRef.current = [
           ...undoStackRef.current.slice(-29),
-          { snapshot: roadmapRef.current, description: undoDescription },
+          { kind: 'roadmap', snapshot: roadmapRef.current, description: undoDescription },
         ];
       }
       setRoadmap((prev) => ({
+        ...updater(prev),
+        updatedAt: new Date().toISOString(),
+      }));
+    },
+    [],
+  );
+
+  const mutateSuite = useCallback(
+    (updater: (prev: SuiteState) => SuiteState, undoDescription?: string) => {
+      if (undoDescription) {
+        undoStackRef.current = [
+          ...undoStackRef.current.slice(-29),
+          { kind: 'suite', snapshot: suiteRef.current, description: undoDescription },
+        ];
+      }
+      setSuite((prev) => ({
         ...updater(prev),
         updatedAt: new Date().toISOString(),
       }));
@@ -304,10 +456,17 @@ export default function App() {
     if (stack.length === 0) return;
     const last = stack[stack.length - 1];
     undoStackRef.current = stack.slice(0, -1);
-    setRoadmap({
-      ...last.snapshot,
-      updatedAt: new Date().toISOString(),
-    });
+    if (last.kind === 'roadmap') {
+      setRoadmap({
+        ...last.snapshot,
+        updatedAt: new Date().toISOString(),
+      });
+    } else {
+      setSuite({
+        ...last.snapshot,
+        updatedAt: new Date().toISOString(),
+      });
+    }
     const restoredMsg = last.description.startsWith('Removed ')
       ? `Restored ${last.description.slice(8)}`
       : `Undid ${last.description.charAt(0).toLowerCase()}${last.description.slice(1)}`;
@@ -607,6 +766,210 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname);
   };
 
+  // Suite Tool Mutations
+  const handleAddScheduleItem = (item: ScheduleItem) => {
+    mutateSuite(
+      (prev) => ({ ...prev, scheduleItems: [...prev.scheduleItems, item] }),
+      `Added ${item.courseCode} to schedule`,
+    );
+    showToast(`Added ${item.courseCode} to timetable.`);
+  };
+
+  const handleDeleteScheduleItem = (id: string) => {
+    const target = suiteRef.current.scheduleItems.find((s) => s.id === id);
+    const label = target?.courseCode || 'class';
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        scheduleItems: prev.scheduleItems.filter((s) => s.id !== id),
+      }),
+      `Removed ${label}`,
+    );
+    showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
+  };
+
+  const handleBulkImportScheduleItems = (items: ScheduleItem[], label: string) => {
+    mutateSuite(
+      (prev) => ({ ...prev, scheduleItems: [...prev.scheduleItems, ...items] }),
+      `Imported ${label} schedule`,
+    );
+    showToast(`Imported ${items.length} classes from ${label}.`);
+  };
+
+  const handleAddAttendanceCourse = (course: AttendanceCourse) => {
+    mutateSuite(
+      (prev) => ({ ...prev, attendanceCourses: [...prev.attendanceCourses, course] }),
+      `Added ${course.courseCode} tracker`,
+    );
+  };
+
+  const handleAdjustAbsences = (id: string, delta: number) => {
+    const target = suiteRef.current.attendanceCourses.find((c) => c.id === id);
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        attendanceCourses: prev.attendanceCourses.map((c) =>
+          c.id === id
+            ? { ...c, absences: Math.max(0, Math.min(c.totalMeetings, c.absences + delta)) }
+            : c,
+        ),
+      }),
+      `Cut update on ${target?.courseCode ?? 'course'}`,
+    );
+  };
+
+  const handleDeleteAttendanceCourse = (id: string) => {
+    const target = suiteRef.current.attendanceCourses.find((c) => c.id === id);
+    const label = target?.courseCode || 'tracker';
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        attendanceCourses: prev.attendanceCourses.filter((c) => c.id !== id),
+      }),
+      `Removed ${label}`,
+    );
+    showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
+  };
+
+  const handleBulkImportAttendance = (courses: AttendanceCourse[], label: string) => {
+    mutateSuite(
+      (prev) => ({ ...prev, attendanceCourses: [...prev.attendanceCourses, ...courses] }),
+      `Imported cut trackers from ${label}`,
+    );
+    showToast(`Added ${courses.length} course cut trackers from ${label}.`);
+  };
+
+  const handleAddDeliverable = (item: DeliverableItem) => {
+    mutateSuite(
+      (prev) => ({ ...prev, deliverables: [...prev.deliverables, item] }),
+      `Added ${item.title}`,
+    );
+  };
+
+  const handleToggleDeliverable = (id: string) => {
+    mutateSuite((prev) => ({
+      ...prev,
+      deliverables: prev.deliverables.map((d) =>
+        d.id === id ? { ...d, completed: !d.completed } : d,
+      ),
+    }));
+  };
+
+  const handleDeleteDeliverable = (id: string) => {
+    const target = suiteRef.current.deliverables.find((d) => d.id === id);
+    const label = target?.title || 'deliverable';
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        deliverables: prev.deliverables.filter((d) => d.id !== id),
+      }),
+      `Removed ${label}`,
+    );
+    showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
+  };
+
+  const handleUpdateFormationGoalHours = (hours: number) => {
+    mutateSuite((prev) => ({
+      ...prev,
+      formationGoalHours: Math.max(1, Math.min(500, hours)),
+    }));
+  };
+
+  const handleBulkAddDeliverables = (items: DeliverableItem[], label: string) => {
+    mutateSuite(
+      (prev) => ({ ...prev, deliverables: [...prev.deliverables, ...items] }),
+      `Seeded ${label}`,
+    );
+    showToast(`Added ${items.length} deliverables from ${label}.`);
+  };
+
+  const handleSetPrerequisiteOverride = (courseCode: string, prerequisites: string[]) => {
+    const norm = normalizeCourseCode(courseCode);
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        prerequisiteOverrides: [
+          ...prev.prerequisiteOverrides.filter(
+            (ov) => normalizeCourseCode(ov.courseCode) !== norm,
+          ),
+          { courseCode: norm, prerequisites },
+        ],
+      }),
+      `Updated prerequisites for ${norm}`,
+    );
+    showToast(`Saved custom prerequisites for ${norm}.`);
+  };
+
+  const handleResetPrerequisiteOverride = (courseCode: string) => {
+    const norm = normalizeCourseCode(courseCode);
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        prerequisiteOverrides: prev.prerequisiteOverrides.filter(
+          (ov) => normalizeCourseCode(ov.courseCode) !== norm,
+        ),
+      }),
+      `Reset ${norm} prerequisites`,
+    );
+    showToast(`Restored official AdDU prerequisites for ${norm}.`);
+  };
+
+  const handleOpenUtilityModal = useCallback((modal: Exclude<UtilityModalType, null>) => {
+    setPreviousUtilityModal(null);
+    setActiveUtilityModal(modal);
+  }, []);
+
+  const handleNavigateUtilityModal = useCallback(
+    (next: UtilityModalType, trackBack = false) => {
+      if (trackBack && activeUtilityModal) {
+        setPreviousUtilityModal(activeUtilityModal);
+      } else {
+        setPreviousUtilityModal(null);
+      }
+      setActiveUtilityModal(next);
+    },
+    [activeUtilityModal],
+  );
+
+  const handleBackUtilityModal = useCallback(() => {
+    if (previousUtilityModal) {
+      setActiveUtilityModal(previousUtilityModal);
+      setPreviousUtilityModal(null);
+    } else {
+      setActiveUtilityModal(null);
+    }
+  }, [previousUtilityModal]);
+
+  const handleCloseUtilityModal = useCallback(() => {
+    setActiveUtilityModal(null);
+    setPreviousUtilityModal(null);
+  }, []);
+
+  const handleEraseAllLocalData = useCallback(async () => {
+    if (cloudSyncTimerRef.current) {
+      window.clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = null;
+    }
+    if (suiteCloudSyncTimerRef.current) {
+      window.clearTimeout(suiteCloudSyncTimerRef.current);
+      suiteCloudSyncTimerRef.current = null;
+    }
+
+    if (user) {
+      await signOutUser();
+      setSyncStatus('local');
+    }
+
+    clearLocalRoadmap();
+    clearLocalSuite();
+    undoStackRef.current = [];
+
+    const starter = findProgramByCode(catalog, 'BS-COMPSC') ?? catalog[0];
+    setRoadmap(starter ? buildRoadmapFromProgram(starter) : createBlankRoadmap());
+    setSuite(createInitialSuiteState());
+    showToast('Erased all local AdDUssistant information on this device.');
+  }, [catalog, showToast, user]);
+
   const allCollapsed =
     activeRoadmap.semesters.length > 0 && activeRoadmap.semesters.every((s) => s.collapsed);
 
@@ -625,14 +988,9 @@ export default function App() {
         <TopBar
           activeView={activeView}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-          theme={theme}
-          onToggleTheme={toggleTheme}
           user={user}
           syncStatus={syncStatus}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
-          onForceSync={handleForceSync}
-          authBusy={authBusy}
+          onOpenUtilityModal={handleOpenUtilityModal}
         />
 
         {/* Shared Snapshot Read-Only Banner */}
@@ -844,6 +1202,18 @@ export default function App() {
           />
         )}
 
+        {activeView === 'flowchart' && (
+          <FlowchartView
+            roadmap={activeRoadmap}
+            programTemplate={activeProgramTemplate}
+            prerequisiteOverrides={suite.prerequisiteOverrides}
+            onSetPrerequisiteOverride={handleSetPrerequisiteOverride}
+            onResetPrerequisiteOverride={handleResetPrerequisiteOverride}
+            onSyncLivePrerequisites={handleSyncLivePrerequisites}
+            syncingPrerequisites={syncingPrerequisites}
+          />
+        )}
+
         {activeView === 'curricula' && (
           <CurriculumBrowserView
             catalog={catalog}
@@ -857,6 +1227,43 @@ export default function App() {
         {activeView === 'guide' && (
           <GuideView onGoToPlanner={() => setActiveView('planner')} />
         )}
+
+        {activeView === 'schedule' && (
+          <ScheduleBuilderView
+            roadmap={activeRoadmap}
+            scheduleItems={suite.scheduleItems}
+            onAddScheduleItem={handleAddScheduleItem}
+            onDeleteScheduleItem={handleDeleteScheduleItem}
+            onBulkImportScheduleItems={handleBulkImportScheduleItems}
+          />
+        )}
+
+        {activeView === 'attendance' && (
+          <CutTrackerView
+            roadmap={activeRoadmap}
+            scheduleItems={suite.scheduleItems}
+            attendanceCourses={suite.attendanceCourses}
+            onAddAttendanceCourse={handleAddAttendanceCourse}
+            onAdjustAbsences={handleAdjustAbsences}
+            onDeleteAttendanceCourse={handleDeleteAttendanceCourse}
+            onBulkImportAttendance={handleBulkImportAttendance}
+          />
+        )}
+
+        {activeView === 'deliverables' && (
+          <DeliverablesView
+            roadmap={activeRoadmap}
+            deliverables={suite.deliverables}
+            formationGoalHours={suite.formationGoalHours}
+            onAddDeliverable={handleAddDeliverable}
+            onToggleDeliverable={handleToggleDeliverable}
+            onDeleteDeliverable={handleDeleteDeliverable}
+            onUpdateFormationGoalHours={handleUpdateFormationGoalHours}
+            onBulkAddDeliverables={handleBulkAddDeliverables}
+          />
+        )}
+
+        {activeView === 'campus' && <CampusHubView />}
         </main>
 
         <footer className="border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1221]">
@@ -914,21 +1321,50 @@ export default function App() {
           if (conflictCloudRoadmap) {
             skipNextCloudSaveRef.current = true;
             setRoadmap(conflictCloudRoadmap);
+            if (conflictCloudSuite) {
+              skipNextSuiteCloudSaveRef.current = true;
+              setSuite(conflictCloudSuite);
+            }
             setSyncStatus('synced');
-            showToast('Loaded your Google Cloud roadmap.');
+            showToast('Loaded your Google Cloud workspace.');
           }
           setConflictCloudRoadmap(null);
+          setConflictCloudSuite(null);
         }}
         onKeepLocal={async () => {
           setConflictCloudRoadmap(null);
+          setConflictCloudSuite(null);
           if (user) {
             setSyncStatus('syncing');
-            await saveCloudRoadmap(user.uid, roadmap);
+            await Promise.all([
+              saveCloudRoadmap(user.uid, roadmap),
+              saveCloudSuite(user.uid, suite),
+            ]);
             setSyncStatus('synced');
-            showToast('Uploaded local roadmap to Google Cloud.');
+            showToast('Uploaded local workspace to Google Cloud.');
           }
         }}
-        onCancel={() => setConflictCloudRoadmap(null)}
+        onCancel={() => {
+          setConflictCloudRoadmap(null);
+          setConflictCloudSuite(null);
+        }}
+      />
+
+      <UtilityModals
+        activeModal={activeUtilityModal}
+        previousModal={previousUtilityModal}
+        onNavigateModal={handleNavigateUtilityModal}
+        onBack={handleBackUtilityModal}
+        onClose={handleCloseUtilityModal}
+        theme={theme}
+        onSetTheme={setTheme}
+        user={user}
+        syncStatus={syncStatus}
+        authBusy={authBusy}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
+        onForceSync={handleForceSync}
+        onEraseAllLocalData={handleEraseAllLocalData}
       />
 
       {/* Bottom Notification / Undo Popup */}

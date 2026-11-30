@@ -17,7 +17,9 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { RoadmapState } from '../types/qpi';
+import type { SuiteState } from '../types/suite';
 import { validateAndSanitizeRoadmap } from './storage';
+import { validateAndSanitizeSuite } from './suiteStorage';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -100,9 +102,14 @@ export async function signOutUser(): Promise<void> {
 }
 
 const DEFAULT_ROADMAP_DOC_ID = 'default';
+const DEFAULT_SUITE_DOC_ID = 'default';
 
 function getRoadmapPath(uid: string): string {
   return `users/${uid}/roadmaps/${DEFAULT_ROADMAP_DOC_ID}`;
+}
+
+function getSuitePath(uid: string): string {
+  return `users/${uid}/suite/${DEFAULT_SUITE_DOC_ID}`;
 }
 
 export async function loadCloudRoadmap(uid: string): Promise<RoadmapState | null> {
@@ -168,6 +175,98 @@ export async function saveCloudRoadmap(uid: string, roadmap: RoadmapState): Prom
         programName: safeProgramName,
         divisionCode: safeDivisionCode,
         semesters: safeSemesters,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function loadCloudSuite(uid: string): Promise<SuiteState | null> {
+  const path = getSuitePath(uid);
+  try {
+    const snap = await getDoc(doc(db, 'users', uid, 'suite', DEFAULT_SUITE_DOC_ID));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return validateAndSanitizeSuite({
+      updatedAt:
+        data.updatedAt && typeof data.updatedAt.toDate === 'function'
+          ? data.updatedAt.toDate().toISOString()
+          : new Date().toISOString(),
+      scheduleItems: data.scheduleItems,
+      attendanceCourses: data.attendanceCourses,
+      deliverables: data.deliverables,
+      formationGoalHours: data.formationGoalHours,
+      prerequisiteOverrides: data.prerequisiteOverrides,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveCloudSuite(uid: string, suite: SuiteState): Promise<void> {
+  const path = getSuitePath(uid);
+  const docRef = doc(db, 'users', uid, 'suite', DEFAULT_SUITE_DOC_ID);
+
+  // Defensive clamping matching firebase-blueprint.json
+  const sanitized = validateAndSanitizeSuite(suite);
+  const safeScheduleItems = (sanitized?.scheduleItems ?? []).slice(0, 40).map((item) => ({
+    id: String(item.id).slice(0, 40),
+    courseCode: String(item.courseCode).slice(0, 32),
+    courseTitle: String(item.courseTitle).slice(0, 140),
+    section: String(item.section).slice(0, 24),
+    room: String(item.room).slice(0, 24),
+    days: item.days.slice(0, 6),
+    startMinutes: item.startMinutes,
+    endMinutes: item.endMinutes,
+    colorIndex: item.colorIndex,
+  }));
+  const safeAttendanceCourses = (sanitized?.attendanceCourses ?? []).slice(0, 30).map((item) => ({
+    id: String(item.id).slice(0, 40),
+    courseCode: String(item.courseCode).slice(0, 32),
+    courseTitle: String(item.courseTitle).slice(0, 140),
+    pattern: item.pattern,
+    totalMeetings: item.totalMeetings,
+    absences: item.absences,
+    notes: String(item.notes).slice(0, 160),
+  }));
+  const safeDeliverables = (sanitized?.deliverables ?? []).slice(0, 120).map((item) => ({
+    id: String(item.id).slice(0, 40),
+    courseCode: String(item.courseCode).slice(0, 32),
+    title: String(item.title).slice(0, 140),
+    period: item.period,
+    dueDate: String(item.dueDate).slice(0, 20),
+    weightPercent: item.weightPercent,
+    completed: Boolean(item.completed),
+    formationHours: item.formationHours,
+  }));
+  const safeOverrides = (sanitized?.prerequisiteOverrides ?? []).slice(0, 80).map((ov) => ({
+    courseCode: String(ov.courseCode).slice(0, 32),
+    prerequisites: ov.prerequisites.slice(0, 12).map((p) => String(p).slice(0, 32)),
+  }));
+  const safeGoal = Math.max(0, Math.min(500, Number(sanitized?.formationGoalHours ?? 40) || 0));
+
+  try {
+    const existingSnap = await getDoc(docRef);
+    if (existingSnap.exists()) {
+      await updateDoc(docRef, {
+        scheduleItems: safeScheduleItems,
+        attendanceCourses: safeAttendanceCourses,
+        deliverables: safeDeliverables,
+        formationGoalHours: safeGoal,
+        prerequisiteOverrides: safeOverrides,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(docRef, {
+        ownerId: uid,
+        scheduleItems: safeScheduleItems,
+        attendanceCourses: safeAttendanceCourses,
+        deliverables: safeDeliverables,
+        formationGoalHours: safeGoal,
+        prerequisiteOverrides: safeOverrides,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

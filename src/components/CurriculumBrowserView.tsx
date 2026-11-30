@@ -226,9 +226,16 @@ export function CurriculumBrowserView({
                             <span className="font-mono font-semibold text-[#0A2240] dark:text-slate-100 w-24 shrink-0">
                               {subj.subjNo}
                             </span>
-                            <span className="text-[#475569] dark:text-slate-400 truncate">
-                              {subj.description}
-                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[#475569] dark:text-slate-300 truncate">
+                                {subj.description}
+                              </div>
+                              {subj.prerequisites && subj.prerequisites.length > 0 && (
+                                <div className="text-[11px] text-[#475569]/85 dark:text-slate-400 font-mono truncate mt-0.5">
+                                  Prereq: {subj.prerequisites.join(', ')}
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <span className="font-mono text-[#0A2240] dark:text-slate-200 tabular-nums shrink-0">
                             {subj.units.toFixed(1)}u

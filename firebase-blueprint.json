@@ -51,6 +51,60 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SuiteState": {
+      "title": "SuiteState",
+      "description": "A student's AdDUssistant term suite state including schedule blocks, 20% cut tracker, deliverables, and custom prerequisite overrides.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the suite owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scheduleItems": {
+          "type": "array",
+          "description": "Weekly timetable blocks (bounded to 40 items max)."
+        },
+        "attendanceCourses": {
+          "type": "array",
+          "description": "Per-course absence and 20% rule trackers (bounded to 30 items max)."
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Term exam, deliverable, and formation trackers (bounded to 120 items max)."
+        },
+        "formationGoalHours": {
+          "type": "number",
+          "description": "Target formation/service hours for NSTP/ASF."
+        },
+        "prerequisiteOverrides": {
+          "type": "array",
+          "description": "Custom prerequisite overrides per course code (bounded to 80 items max)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "scheduleItems",
+        "attendanceCourses",
+        "deliverables",
+        "formationGoalHours",
+        "prerequisiteOverrides",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -59,6 +113,12 @@
         "$ref": "#/entities/Roadmap"
       },
       "description": "Private student curriculum roadmap documents owned strictly by userId."
+    },
+    "/users/{userId}/suite/{suiteId}": {
+      "schema": {
+        "$ref": "#/entities/SuiteState"
+      },
+      "description": "Private student suite documents (schedule, attendance, deliverables, prerequisite overrides) owned strictly by userId."
     }
   }
 }

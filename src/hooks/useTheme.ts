@@ -51,6 +51,15 @@ export function useTheme() {
     return () => media.removeEventListener('change', handleSystemChange);
   }, []);
 
+  const setThemeMode = useCallback((next: ThemeMode) => {
+    setTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
@@ -63,5 +72,5 @@ export function useTheme() {
     });
   }, []);
 
-  return { theme, toggleTheme };
+  return { theme, setTheme: setThemeMode, toggleTheme };
 }

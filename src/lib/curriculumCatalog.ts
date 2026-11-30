@@ -3,6 +3,13 @@ import type { ProgramTemplate } from '../types/qpi';
 
 const ADDU_CURRICULUM_API =
   'https://account-uan.addu.edu.ph/api/academic/==UV0TmE9zsLnylRLdmv4XcgunMKYVTOII==/v1/enrollment-curriculumn-display';
+const ADDU_SUBJECTS_PREREQ_API =
+  'https://account-uan.addu.edu.ph/fetch-subjects?course=';
+
+interface RawAdduPrerequisite {
+  code?: string;
+  description?: string;
+}
 
 interface RawAdduSubject {
   SUBJNO?: string;
@@ -10,6 +17,7 @@ interface RawAdduSubject {
   transcriptLoad?: string;
   semester?: string;
   yearlevel?: string;
+  prerequisites?: RawAdduPrerequisite[];
 }
 
 interface RawAdduProgram {
@@ -33,6 +41,52 @@ export function findProgramByCode(
   return catalog.find((p) => p.code.toLowerCase() === code.toLowerCase());
 }
 
+function dedupePrerequisiteCodes(rawPrereqs?: RawAdduPrerequisite[]): string[] {
+  if (!Array.isArray(rawPrereqs)) return [];
+  const seen = new Set<string>();
+  const codes: string[] = [];
+  for (const item of rawPrereqs) {
+    const code = String(item?.code ?? '').trim();
+    const norm = code.toUpperCase();
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      codes.push(code);
+    }
+  }
+  return codes;
+}
+
+export async function fetchProgramPrerequisites(
+  programCode: string,
+): Promise<Record<string, string[]>> {
+  const response = await fetch(
+    `${ADDU_SUBJECTS_PREREQ_API}${encodeURIComponent(programCode)}`,
+    {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`AdDU prerequisite endpoint returned ${response.status}`);
+  }
+  const payload = (await response.json()) as RawAdduProgram[];
+  const subjects =
+    Array.isArray(payload) && payload[0] && Array.isArray(payload[0].subjects)
+      ? payload[0].subjects
+      : [];
+
+  const map: Record<string, string[]> = {};
+  for (const s of subjects) {
+    const key = String(s.SUBJNO ?? '').trim().toUpperCase();
+    if (!key || map[key]) continue;
+    const prereqs = dedupePrerequisiteCodes(s.prerequisites);
+    if (prereqs.length > 0) {
+      map[key] = prereqs;
+    }
+  }
+  return map;
+}
+
 export async function fetchLiveAdduCatalog(): Promise<ProgramTemplate[]> {
   const response = await fetch(ADDU_CURRICULUM_API, {
     method: 'GET',
@@ -48,19 +102,43 @@ export async function fetchLiveAdduCatalog(): Promise<ProgramTemplate[]> {
     throw new Error('Unexpected response format from AdDU curriculum catalog');
   }
 
+  // Preserve bundled prerequisite mappings when live display list updates
+  const bundledByProgram = new Map<string, Map<string, string[]>>();
+  for (const prog of getBundledCatalog()) {
+    const subjMap = new Map<string, string[]>();
+    for (const s of prog.subjects) {
+      if (s.prerequisites && s.prerequisites.length > 0) {
+        subjMap.set(s.subjNo.trim().toUpperCase(), s.prerequisites);
+      }
+    }
+    bundledByProgram.set(prog.code.trim().toUpperCase(), subjMap);
+  }
+
   return rawList
-    .map((p) => ({
-      code: String(p.code ?? '').trim(),
-      description: String(p.description ?? '').trim(),
-      divisionCode: String(p.division_code ?? '').trim(),
-      category: String(p.category ?? '').trim(),
-      subjects: (Array.isArray(p.subjects) ? p.subjects : []).map((s) => ({
-        subjNo: String(s.SUBJNO ?? '').trim(),
-        description: String(s.DESCRIPTION ?? '').trim(),
-        units: Number.parseFloat(s.transcriptLoad ?? '0') || 0,
-        semester: String(s.semester ?? '1').trim(),
-        yearLevel: String(s.yearlevel ?? '1').trim(),
-      })),
-    }))
+    .map((p) => {
+      const code = String(p.code ?? '').trim();
+      const subjPrereqs = bundledByProgram.get(code.toUpperCase());
+      return {
+        code,
+        description: String(p.description ?? '').trim(),
+        divisionCode: String(p.division_code ?? '').trim(),
+        category: String(p.category ?? '').trim(),
+        subjects: (Array.isArray(p.subjects) ? p.subjects : []).map((s) => {
+          const subjNo = String(s.SUBJNO ?? '').trim();
+          const livePrereqs = dedupePrerequisiteCodes(s.prerequisites);
+          const fallbackPrereqs = subjPrereqs?.get(subjNo.toUpperCase());
+          const prerequisites =
+            livePrereqs.length > 0 ? livePrereqs : fallbackPrereqs;
+          return {
+            subjNo,
+            description: String(s.DESCRIPTION ?? '').trim(),
+            units: Number.parseFloat(s.transcriptLoad ?? '0') || 0,
+            semester: String(s.semester ?? '1').trim(),
+            yearLevel: String(s.yearlevel ?? '1').trim(),
+            ...(prerequisites && prerequisites.length > 0 ? { prerequisites } : {}),
+          };
+        }),
+      };
+    })
     .filter((program) => program.code.length > 0 && program.subjects.length > 0);
 }
