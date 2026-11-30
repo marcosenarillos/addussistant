@@ -21,6 +21,7 @@ import { ProgramDropdown } from './components/ProgramDropdown';
 import { SemesterLedger } from './components/SemesterLedger';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { useTheme } from './hooks/useTheme';
 import { fetchLiveAdduCatalog, findProgramByCode, getBundledCatalog } from './lib/curriculumCatalog';
 import {
   auth,
@@ -72,6 +73,7 @@ export default function App() {
     typeof window !== 'undefined' ? decodeSnapshotFromHash(window.location.hash) : null,
   );
 
+  const { theme, toggleTheme } = useTheme();
   const [activeView, setActiveView] = useState<WorkspaceView>('planner');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -609,7 +611,7 @@ export default function App() {
     activeRoadmap.semesters.length > 0 && activeRoadmap.semesters.every((s) => s.collapsed);
 
   return (
-    <div className="min-h-screen flex bg-white text-[#0A2240]">
+    <div className="min-h-screen flex bg-white dark:bg-[#090F1C] text-[#0A2240] dark:text-slate-100">
       <Sidebar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -623,6 +625,8 @@ export default function App() {
         <TopBar
           activeView={activeView}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           user={user}
           syncStatus={syncStatus}
           onSignIn={handleSignIn}
@@ -633,9 +637,9 @@ export default function App() {
 
         {/* Shared Snapshot Read-Only Banner */}
         {snapshotPreview && (
-          <div className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+          <div className="bg-[#F8FAFC] dark:bg-slate-900 border-b border-[#E2E8F0] dark:border-slate-800">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs sm:text-sm text-[#0A2240]">
+              <p className="text-xs sm:text-sm text-[#0A2240] dark:text-slate-100">
                 Viewing shared read-only snapshot for{' '}
                 <strong className="font-semibold">{snapshotPreview.programCode}</strong>.
               </p>
@@ -643,14 +647,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleExitSnapshot}
-                  className="px-3 py-1.5 text-xs font-medium text-[#475569] border border-[#E2E8F0] bg-white rounded-lg hover:text-[#0A2240]"
+                  className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg hover:text-[#0A2240] dark:hover:text-slate-100"
                 >
                   Return to My Plan
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveSnapshotToWorkspace}
-                  className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A2240] rounded-lg hover:bg-[#003380]"
+                  className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500"
                 >
                   Save Copy to My Workspace
                 </button>
@@ -663,17 +667,17 @@ export default function App() {
         {activeView === 'planner' && (
           <div className="space-y-8">
             {/* Editorial Workspace Header */}
-            <div className="space-y-5 border-b border-[#E2E8F0] pb-7">
+            <div className="space-y-5 border-b border-[#E2E8F0] dark:border-slate-800 pb-7">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium text-[#475569]">
+                  <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
                     Ateneo de Davao University · 4.0 QPI Scale
                   </p>
-                  <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] text-balance">
+                  <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100 text-balance">
                     Course Roadmap &amp; QPI Planner
                   </h1>
                 </div>
-                <p className="text-xs text-[#475569]">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   {user
                     ? syncStatus === 'synced'
                       ? 'Synced to Google account'
@@ -702,7 +706,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleSetAllCollapsed(!allCollapsed)}
-                      className="px-3 py-1.5 text-xs font-medium text-[#475569] bg-white border border-[#E2E8F0] rounded-lg hover:text-[#0A2240] transition-colors inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors inline-flex items-center gap-1.5"
                     >
                       {allCollapsed ? (
                         <>
@@ -720,7 +724,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setAddingTerm((prev) => !prev)}
-                      className="px-3 py-1.5 text-xs font-medium text-[#0A2240] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg hover:border-[#0A2240]/40 transition-colors inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-medium text-[#0A2240] dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:border-[#0A2240]/40 dark:hover:border-slate-500 transition-colors inline-flex items-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Add Semester</span>
@@ -731,7 +735,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleClearAllGrades}
-                      className="px-3 py-1.5 text-xs font-medium text-[#475569] hover:text-[#DC2626] transition-colors inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 transition-colors inline-flex items-center gap-1.5"
                     >
                       <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Clear All Grades</span>
@@ -744,14 +748,16 @@ export default function App() {
               {addingTerm && !snapshotPreview && (
                 <form
                   onSubmit={handleAddSemester}
-                  className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-wrap items-center gap-3"
+                  className="p-4 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl flex flex-wrap items-center gap-3"
                 >
-                  <span className="text-xs font-medium text-[#0A2240]">New Term:</span>
+                  <span className="text-xs font-medium text-[#0A2240] dark:text-slate-100">
+                    New Term:
+                  </span>
                   <select
                     aria-label="Year Level"
                     value={newTermYear}
                     onChange={(e) => setNewTermYear(Number(e.target.value))}
-                    className="px-3 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg text-[#0A2240] focus:outline-none focus:border-[#003380]"
+                    className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
                   >
                     <option value={1}>1st Year</option>
                     <option value={2}>2nd Year</option>
@@ -764,7 +770,7 @@ export default function App() {
                     aria-label="Semester"
                     value={newTermCode}
                     onChange={(e) => setNewTermCode(e.target.value as TermCode)}
-                    className="px-3 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg text-[#0A2240] focus:outline-none focus:border-[#003380]"
+                    className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
                   >
                     <option value="1">1st Semester</option>
                     <option value="2">2nd Semester</option>
@@ -773,14 +779,14 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A2240] rounded-lg hover:bg-[#003380]"
+                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500"
                   >
                     Add Term
                   </button>
                   <button
                     type="button"
                     onClick={() => setAddingTerm(false)}
-                    className="px-3 py-1.5 text-xs text-[#475569] hover:text-[#0A2240]"
+                    className="px-3 py-1.5 text-xs text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100"
                   >
                     Cancel
                   </button>
@@ -792,8 +798,8 @@ export default function App() {
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
               <div className="xl:col-span-8 space-y-5">
                 {activeRoadmap.semesters.length === 0 ? (
-                  <div className="border border-[#E2E8F0] rounded-xl p-12 text-center bg-[#F8FAFC]">
-                    <p className="text-sm text-[#475569]">
+                  <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-12 text-center bg-[#F8FAFC] dark:bg-slate-900">
+                    <p className="text-sm text-[#475569] dark:text-slate-400">
                       Your curriculum currently has no terms. Select an AdDU program above or add a semester to begin.
                     </p>
                   </div>
@@ -853,8 +859,8 @@ export default function App() {
         )}
         </main>
 
-        <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#475569]">
+        <footer className="border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1221]">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#475569] dark:text-slate-400">
             <span>
               AdDUssistant · Built for the Ateneo de Davao University Blue Knights community
             </span>
@@ -864,7 +870,7 @@ export default function App() {
                 href="https://account-uan.addu.edu.ph/current-curriculum"
                 target="_blank"
                 rel="noreferrer"
-                className="underline hover:text-[#0A2240]"
+                className="underline hover:text-[#0A2240] dark:hover:text-slate-200"
               >
                 account-uan.addu.edu.ph
               </a>
@@ -930,7 +936,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2.5rem))] h-12 flex items-center justify-between gap-3 px-4 bg-[#0A2240] text-white text-xs font-medium rounded-xl shadow-lg"
+          className="fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2.5rem))] h-12 flex items-center justify-between gap-3 px-4 bg-[#0A2240] dark:bg-slate-800 dark:border dark:border-slate-700 text-white dark:text-slate-100 text-xs font-medium rounded-xl shadow-lg"
         >
           <span className="flex-1 min-w-0 truncate">{toast.message}</span>
           <div className="flex items-center gap-2 shrink-0">
@@ -939,7 +945,7 @@ export default function App() {
                 type="button"
                 onClick={handleUndo}
                 title="Undo (Ctrl+Z)"
-                className="h-7 px-2.5 bg-white text-[#0A2240] rounded-md font-semibold hover:bg-slate-100 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="h-7 px-2.5 bg-white dark:bg-blue-600 text-[#0A2240] dark:text-white rounded-md font-semibold hover:bg-slate-100 dark:hover:bg-blue-500 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Undo</span>

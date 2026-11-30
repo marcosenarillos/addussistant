@@ -105,20 +105,20 @@ export function ProgramDropdown({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="listbox"
-          className="flex-1 flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#E2E8F0] rounded-xl text-left hover:border-[#0A2240]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] disabled:opacity-60 transition-colors"
+          className="flex-1 flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl text-left hover:border-[#0A2240]/40 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 disabled:opacity-60 transition-colors"
         >
           <div className="min-w-0">
-            <div className="text-[11px] font-medium text-[#475569]">
+            <div className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
               AdDU Degree Program
             </div>
-            <div className="text-sm sm:text-base font-semibold text-[#0A2240] truncate">
+            <div className="text-sm sm:text-base font-semibold text-[#0A2240] dark:text-slate-100 truncate">
               {selectedProgramCode === 'CUSTOM'
                 ? 'Custom Academic Plan'
                 : `${selectedProgramCode} — ${selectedProgramName}`}
             </div>
           </div>
           <ChevronDown
-            className={`w-4 h-4 text-[#475569] shrink-0 transition-transform duration-150 ${
+            className={`w-4 h-4 text-[#475569] dark:text-slate-400 shrink-0 transition-transform duration-150 ${
               open ? 'rotate-180' : ''
             }`}
             aria-hidden="true"
@@ -130,7 +130,7 @@ export function ProgramDropdown({
           onClick={onRefreshLive}
           disabled={refreshingCatalog || disabled}
           title="Refresh latest curriculum catalog from account-uan.addu.edu.ph"
-          className="px-4 py-3 text-xs font-medium text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl hover:text-[#0A2240] hover:border-[#0A2240]/30 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="px-4 py-3 text-xs font-medium text-[#475569] dark:text-slate-300 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl hover:text-[#0A2240] dark:hover:text-slate-100 hover:border-[#0A2240]/30 dark:hover:border-slate-600 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`}
@@ -144,12 +144,12 @@ export function ProgramDropdown({
         <div
           role="listbox"
           aria-label="AdDU Degree Programs"
-          className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-xl shadow-xl z-30 overflow-hidden"
+          className="absolute left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl z-30 overflow-hidden"
         >
-          <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5">
+          <div className="p-3 border-b border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1221] space-y-2.5">
             <div className="relative">
               <Search
-                className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#475569] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -158,12 +158,12 @@ export function ProgramDropdown({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search AdDU program code, degree title, or cluster…"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg text-[#0A2240] placeholder:text-[#475569]/70 focus:outline-none focus:border-[#003380]"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 placeholder:text-[#475569]/70 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1 p-0.5 bg-white border border-[#E2E8F0] rounded-lg">
+              <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg">
                 {[
                   { id: 'ALL', label: 'All' },
                   { id: 'COLLEGIATE', label: 'Undergraduate' },
@@ -176,50 +176,50 @@ export function ProgramDropdown({
                     onClick={() => setCategoryFilter(tab.id)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       categoryFilter === tab.id
-                        ? 'bg-[#0A2240] text-white'
-                        : 'text-[#475569] hover:text-[#0A2240]'
+                        ? 'bg-[#0A2240] dark:bg-blue-600 text-white'
+                        : 'text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100'
                     }`}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-[#475569] tabular-nums">
+              <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                 {totalMatchCount} programs
               </span>
             </div>
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]/60">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]/60 dark:divide-slate-800">
             <button
               type="button"
               onClick={() => {
                 onSelectCustom();
                 setOpen(false);
               }}
-              className="w-full px-4 py-2.5 text-left hover:bg-[#F8FAFC] flex items-center justify-between gap-3 transition-colors"
+              className="w-full px-4 py-2.5 text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 flex items-center justify-between gap-3 transition-colors"
             >
               <div>
-                <div className="text-sm font-medium text-[#0A2240]">
+                <div className="text-sm font-medium text-[#0A2240] dark:text-slate-100">
                   Custom Blank Curriculum
                 </div>
-                <div className="text-xs text-[#475569]">
+                <div className="text-xs text-[#475569] dark:text-slate-400">
                   Build your own semester-by-semester course list from scratch
                 </div>
               </div>
               {selectedProgramCode === 'CUSTOM' && (
-                <Check className="w-4 h-4 text-[#003380] shrink-0" aria-hidden="true" />
+                <Check className="w-4 h-4 text-[#003380] dark:text-blue-400 shrink-0" aria-hidden="true" />
               )}
             </button>
 
             {groupedPrograms.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-[#475569]">
+              <div className="px-4 py-8 text-center text-sm text-[#475569] dark:text-slate-400">
                 No AdDU programs match &ldquo;{search}&rdquo;.
               </div>
             ) : (
               groupedPrograms.map((group) => (
                 <div key={group.divisionCode}>
-                  <div className="px-4 py-1.5 bg-[#F8FAFC] text-[11px] font-semibold text-[#475569] border-y border-[#E2E8F0]/70">
+                  <div className="px-4 py-1.5 bg-[#F8FAFC] dark:bg-[#0B1221] text-[11px] font-semibold text-[#475569] dark:text-slate-400 border-y border-[#E2E8F0]/70 dark:border-slate-800">
                     {group.clusterName}
                   </div>
                   <div>
@@ -234,25 +234,27 @@ export function ProgramDropdown({
                             setOpen(false);
                           }}
                           className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
-                            isSelected ? 'bg-[#F8FAFC]' : 'hover:bg-[#F8FAFC]'
+                            isSelected
+                              ? 'bg-[#F8FAFC] dark:bg-slate-800'
+                              : 'hover:bg-[#F8FAFC] dark:hover:bg-slate-800/60'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-[#0A2240] truncate">
+                            <div className="text-sm font-medium text-[#0A2240] dark:text-slate-100 truncate">
                               <span className="font-mono font-semibold">{program.code}</span>
-                              <span className="mx-1.5 text-[#475569]" aria-hidden="true">
+                              <span className="mx-1.5 text-[#475569] dark:text-slate-500" aria-hidden="true">
                                 ·
                               </span>
                               <span>{program.description}</span>
                             </div>
-                            <div className="text-xs text-[#475569] tabular-nums">
+                            <div className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                               {getCategoryLabel(program.category)} · {program.subjects.length}{' '}
                               courses
                             </div>
                           </div>
                           {isSelected && (
                             <Check
-                              className="w-4 h-4 text-[#003380] shrink-0"
+                              className="w-4 h-4 text-[#003380] dark:text-blue-400 shrink-0"
                               aria-hidden="true"
                             />
                           )}
