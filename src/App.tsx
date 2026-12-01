@@ -1269,7 +1269,14 @@ export default function App() {
         <footer className="border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1221]">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#475569] dark:text-slate-400">
             <span>
-              AdDUssistant · Built for the Ateneo de Davao University Blue Knights community
+              Made with &lt;3 by{' '}
+              <button
+                type="button"
+                onClick={() => handleOpenUtilityModal('about')}
+                className="font-medium underline underline-offset-2 text-[#0A2240] dark:text-slate-200 hover:text-[#003380] dark:hover:text-blue-400 transition-colors"
+              >
+                Marco
+              </button>
             </span>
             <span>
               Curriculum data sourced from{' '}

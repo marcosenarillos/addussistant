@@ -234,7 +234,7 @@ export function UtilityModals({
     return (
       <ModalShell title="Stuck on something?" labelledBy="help-modal-title" onClose={onClose}>
         <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-          I&apos;m Marco, an AdDU student like you, and this is a side project of mine. There&rsquo;s no support team, just me reading these personally. If something looks off, have a suggestion, or want to send me any comments, shoot a message and I&rsquo;ll take a look.
+          I&apos;m Marco, an AdDU student like you, and this is a side project of mine. There&rsquo;s no support team, just me reading these personally. If something looks off, have suggestions or any comments, contact me and I&rsquo;ll take a look.
         </p>
 
         {/* Contact & Feedback Actions */}
@@ -549,18 +549,30 @@ export function UtilityModals({
         labelledBy="about-modal-title"
         onClose={onClose}
         onBack={previousModal ? onBack : null}
+        maxWidthClass="max-w-lg"
       >
         <div className="space-y-4">
-          <div className="space-y-1.5">
-            <h1 className="text-base font-bold text-[#0A2240] dark:text-slate-100">
-              Marco Senarillos
-            </h1>
-            <h3 className="text-xs text-[#0A2240] dark:text-slate-500">
-              CS Student at Ateneo de Davao University
-            </h3>
-            <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-              Ateneo de Davao University student building AdDUssistant as an organized, privacy-friendly companion for QPI planning, class scheduling, 20% cut tracking, and Jacinto campus navigation.
-            </p>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <h1 className="text-base font-bold text-[#0A2240] dark:text-slate-100">
+                Marco Senarillos
+              </h1>
+              <h3 className="text-xs text-[#0A2240] dark:text-slate-400">
+                CS Student at Ateneo de Davao University
+              </h3>
+              <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed pt-1">
+                Hey, I'm Marco. I made AdDUssistant because I was once a confused freshie like you, and kept wishing there was a place I could organize all my academic material and work. Like most of my projects, I run it alone. I'm usually building something new, so follow along if you want to see what's next.
+              </p>
+            </div>
+
+            <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-xl overflow-hidden border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800">
+              <img
+                src="/assets/aistudio/image_b307cc97.png"
+                alt="Marco Senarillos"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
