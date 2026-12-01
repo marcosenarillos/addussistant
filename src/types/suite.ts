@@ -21,6 +21,7 @@ export interface AttendanceCourse {
   pattern: MeetingPattern;
   totalMeetings: number;
   absences: number;
+  lates: number;
   notes: string;
 }
 
@@ -31,10 +32,14 @@ export type DeliverablePeriod =
   | 'Finals'
   | 'Formation';
 
+export type BacklogPriority = 'High' | 'Normal' | 'Low';
+
 export interface DeliverableItem {
   id: string;
   courseCode: string;
   title: string;
+  priority?: BacklogPriority;
+  notes?: string;
   period: DeliverablePeriod;
   dueDate: string;
   weightPercent: number;

@@ -230,12 +230,15 @@ export async function saveCloudSuite(uid: string, suite: SuiteState): Promise<vo
     pattern: item.pattern,
     totalMeetings: item.totalMeetings,
     absences: item.absences,
+    lates: item.lates,
     notes: String(item.notes).slice(0, 160),
   }));
   const safeDeliverables = (sanitized?.deliverables ?? []).slice(0, 120).map((item) => ({
     id: String(item.id).slice(0, 40),
     courseCode: String(item.courseCode).slice(0, 32),
     title: String(item.title).slice(0, 140),
+    priority: item.priority ?? 'Normal',
+    notes: String(item.notes ?? '').slice(0, 200),
     period: item.period,
     dueDate: String(item.dueDate).slice(0, 20),
     weightPercent: item.weightPercent,

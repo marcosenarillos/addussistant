@@ -2,6 +2,7 @@ import { createClientId } from './qpiEngine';
 import { createInitialSuiteState } from './suiteEngine';
 import type {
   AttendanceCourse,
+  BacklogPriority,
   DayCode,
   DeliverableItem,
   DeliverablePeriod,
@@ -21,6 +22,7 @@ const VALID_PERIODS = new Set<DeliverablePeriod>([
   'Finals',
   'Formation',
 ]);
+const VALID_PRIORITIES = new Set<BacklogPriority>(['High', 'Normal', 'Low']);
 
 export function loadLocalSuite(): SuiteState {
   try {
@@ -86,8 +88,15 @@ export function validateAndSanitizeSuite(input: unknown): SuiteState | null {
       const pattern: MeetingPattern = VALID_PATTERNS.has(patternStr as MeetingPattern)
         ? (patternStr as MeetingPattern)
         : 'CUSTOM';
-      const totalMeetings = Math.max(1, Math.min(120, Number(item.totalMeetings) || 54));
+      const rawTotal = Math.max(1, Math.min(120, Number(item.totalMeetings) || 36));
+      const totalMeetings =
+        pattern === 'MWF' || pattern === 'TTH'
+          ? 36
+          : pattern === 'WEEKLY'
+            ? 18
+            : rawTotal;
       const absences = Math.max(0, Math.min(120, Number(item.absences) || 0));
+      const lates = Math.max(0, Math.min(360, Number(item.lates) || 0));
       return {
         id: typeof item.id === 'string' && item.id ? item.id.slice(0, 40) : createClientId('att'),
         courseCode: String(item.courseCode ?? '').slice(0, 32),
@@ -95,6 +104,7 @@ export function validateAndSanitizeSuite(input: unknown): SuiteState | null {
         pattern,
         totalMeetings,
         absences,
+        lates,
         notes: String(item.notes ?? '').slice(0, 160),
       };
     });
@@ -108,12 +118,20 @@ export function validateAndSanitizeSuite(input: unknown): SuiteState | null {
       const period: DeliverablePeriod = VALID_PERIODS.has(periodStr as DeliverablePeriod)
         ? (periodStr as DeliverablePeriod)
         : 'Midterms';
+      const priorityStr = String(item.priority ?? 'Normal');
+      const priority: BacklogPriority = VALID_PRIORITIES.has(priorityStr as BacklogPriority)
+        ? (priorityStr as BacklogPriority)
+        : 'Normal';
+      const rawCode = String(item.courseCode ?? '').trim().toUpperCase().slice(0, 32);
+      const courseCode = !rawCode || rawCode === 'GENERAL' ? 'MISC' : rawCode;
       const weight = Math.max(0, Math.min(100, Number(item.weightPercent) || 0));
       const hours = Math.max(0, Math.min(200, Number(item.formationHours) || 0));
       return {
         id: typeof item.id === 'string' && item.id ? item.id.slice(0, 40) : createClientId('deliv'),
-        courseCode: String(item.courseCode ?? '').slice(0, 32),
+        courseCode,
         title: String(item.title ?? '').slice(0, 140),
+        priority,
+        notes: String(item.notes ?? '').slice(0, 200),
         period,
         dueDate: String(item.dueDate ?? '').slice(0, 20),
         weightPercent: weight,

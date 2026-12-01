@@ -337,7 +337,7 @@ export function UtilityModals({
       return (
         <ModalShell title="Your Google account" labelledBy="account-modal-title" onClose={onClose}>
           <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-            Your AdDUssistant roadmap, grades, schedule, cut trackers, and deliverables sync automatically with your private Google Cloud account.
+            Your AdDUssistant roadmap, grades, schedule, tardiness tracker, and backlogs sync automatically with your private Google Cloud account.
           </p>
 
           <StorageStatusBlock
@@ -520,7 +520,7 @@ export function UtilityModals({
                 Stored on your device
               </div>
               <p className="text-[#475569] dark:text-slate-400">
-                Selected AdDU curriculum, entered letter grades, weekly class schedule, cut tracker counts, deliverables, prerequisite overrides, and theme preference.
+                Selected AdDU curriculum, entered letter grades, weekly class schedule, tardiness tracker counts, backlogs, prerequisite overrides, and theme preference.
               </p>
             </div>
 
@@ -649,7 +649,7 @@ export function UtilityModals({
     >
       <div className="space-y-4">
         <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-          This will permanently wipe all locally saved AdDUssistant information on this browser—including your entered grades, custom roadmap edits, class schedule, cut tracker counts, deliverables, and prerequisite overrides.
+          This will permanently wipe all locally saved AdDUssistant information on this browser—including your entered grades, custom roadmap edits, class schedule, tardiness tracker counts, backlogs, and prerequisite overrides.
         </p>
 
         {user && (

@@ -11,6 +11,7 @@ import {
 import { createClientId } from '../lib/qpiEngine';
 import {
   calculateAttendanceStatus,
+  isThreeAbsenceCourse,
   PRESCRIBED_MEETINGS_BY_PATTERN,
 } from '../lib/suiteEngine';
 import type { RoadmapState } from '../types/qpi';
@@ -26,6 +27,7 @@ interface CutTrackerViewProps {
   attendanceCourses: AttendanceCourse[];
   onAddAttendanceCourse: (course: AttendanceCourse) => void;
   onAdjustAbsences: (id: string, delta: number) => void;
+  onAdjustLates: (id: string, delta: number) => void;
   onDeleteAttendanceCourse: (id: string) => void;
   onBulkImportAttendance: (courses: AttendanceCourse[], label: string) => void;
 }
@@ -36,13 +38,14 @@ export function CutTrackerView({
   attendanceCourses,
   onAddAttendanceCourse,
   onAdjustAbsences,
+  onAdjustLates,
   onDeleteAttendanceCourse,
   onBulkImportAttendance,
 }: CutTrackerViewProps) {
   const [courseCode, setCourseCode] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [pattern, setPattern] = useState<MeetingPattern>('MWF');
-  const [totalMeetings, setTotalMeetings] = useState<number>(54);
+  const [allowableAbsences, setAllowableAbsences] = useState<number>(7);
   const [notes, setNotes] = useState('');
 
   const stats = useMemo(() => {
@@ -58,10 +61,24 @@ export function CutTrackerView({
     return { total: attendanceCourses.length, safe, caution, fdRisk };
   }, [attendanceCourses]);
 
+  const handleCodeOrTitleChange = (nextCode: string, nextTitle: string) => {
+    setCourseCode(nextCode);
+    setCourseTitle(nextTitle);
+    if (pattern !== 'CUSTOM') {
+      if (isThreeAbsenceCourse(nextCode, nextTitle)) {
+        setPattern('WEEKLY');
+        setAllowableAbsences(3);
+      } else if (pattern === 'WEEKLY') {
+        setPattern('MWF');
+        setAllowableAbsences(7);
+      }
+    }
+  };
+
   const handlePatternChange = (next: MeetingPattern) => {
     setPattern(next);
     if (next !== 'CUSTOM') {
-      setTotalMeetings(PRESCRIBED_MEETINGS_BY_PATTERN[next].defaultTotal);
+      setAllowableAbsences(PRESCRIBED_MEETINGS_BY_PATTERN[next].defaultAllowable);
     }
   };
 
@@ -70,18 +87,27 @@ export function CutTrackerView({
     const cleanCode = courseCode.trim().toUpperCase();
     if (!cleanCode) return;
 
+    const clampedAllowable = Math.max(1, Math.min(24, Math.round(allowableAbsences) || 7));
+    const totalMeetings =
+      pattern === 'CUSTOM'
+        ? clampedAllowable * 5
+        : PRESCRIBED_MEETINGS_BY_PATTERN[pattern].defaultTotal;
+
     onAddAttendanceCourse({
       id: createClientId('att'),
       courseCode: cleanCode.slice(0, 32),
       courseTitle: courseTitle.trim().slice(0, 140),
       pattern,
-      totalMeetings: Math.max(1, Math.min(120, Math.round(totalMeetings) || 54)),
+      totalMeetings,
       absences: 0,
+      lates: 0,
       notes: notes.trim().slice(0, 160),
     });
 
     setCourseCode('');
     setCourseTitle('');
+    setPattern('MWF');
+    setAllowableAbsences(7);
     setNotes('');
   };
 
@@ -94,8 +120,11 @@ export function CutTrackerView({
         ? scheduleItems.map((s) => ({
             code: s.courseCode,
             title: s.courseTitle,
-            pattern:
-              s.days.length >= 3 ? 'MWF' : s.days.length === 2 ? 'TTH' : 'WEEKLY',
+            pattern: isThreeAbsenceCourse(s.courseCode, s.courseTitle)
+              ? 'WEEKLY'
+              : s.days.length === 2
+                ? 'TTH'
+                : 'MWF',
           }))
         : (
             roadmap.semesters.find((s) => s.courses.some((c) => !c.grade)) ??
@@ -103,7 +132,9 @@ export function CutTrackerView({
           )?.courses.map((c) => ({
             code: c.code,
             title: c.title,
-            pattern: c.units <= 2 ? ('WEEKLY' as MeetingPattern) : ('MWF' as MeetingPattern),
+            pattern: isThreeAbsenceCourse(c.code, c.title)
+              ? ('WEEKLY' as MeetingPattern)
+              : ('MWF' as MeetingPattern),
           })) ?? [];
 
     const toAdd: AttendanceCourse[] = [];
@@ -118,6 +149,7 @@ export function CutTrackerView({
         pattern: item.pattern,
         totalMeetings: PRESCRIBED_MEETINGS_BY_PATTERN[item.pattern].defaultTotal,
         absences: 0,
+        lates: 0,
         notes: '',
       });
     }
@@ -136,13 +168,13 @@ export function CutTrackerView({
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] dark:border-slate-800 pb-6">
         <div>
           <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
-            AdDU Student Handbook · 20% Maximum Absence Policy
+            AdDU Attendance Policy · 7 Allowable Absences (3 for ASF &amp; PATHFIT)
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100">
-            Absence &amp; Cut Tracker (20% Rule)
+            Tardiness &amp; Absence Tracker
           </h1>
           <p className="mt-1.5 text-sm text-[#475569] dark:text-slate-400 max-w-2xl">
-            Track cuts per class against AdDU&apos;s 20% absence limit before incurring an FD (Failure due to Absences, 0.0 QPI weight).
+            Track absences and lates per class (3 lates = 1 absence) against AdDU&apos;s limit before incurring an FD (Failure Debarred, 0.0 QPI weight).
           </p>
         </div>
 
@@ -178,7 +210,7 @@ export function CutTrackerView({
         </div>
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 min-h-[88px] flex flex-col justify-between">
           <span className="text-xs text-[#D97706] dark:text-amber-400 font-medium">
-            Near Cut Limit
+            Near Absence Limit
           </span>
           <span className="font-mono text-2xl font-bold text-[#D97706] dark:text-amber-400 tabular-nums">
             {stats.caution}
@@ -186,7 +218,7 @@ export function CutTrackerView({
         </div>
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 min-h-[88px] flex flex-col justify-between">
           <span className="text-xs text-[#DC2626] dark:text-rose-400 font-medium">
-            FD Risk (&gt;20%)
+            FD Risk (Over Limit)
           </span>
           <span className="font-mono text-2xl font-bold text-[#DC2626] dark:text-rose-400 tabular-nums">
             {stats.fdRisk}
@@ -207,7 +239,7 @@ export function CutTrackerView({
             type="text"
             required
             value={courseCode}
-            onChange={(e) => setCourseCode(e.target.value)}
+            onChange={(e) => handleCodeOrTitleChange(e.target.value, courseTitle)}
             placeholder="e.g. CS 2136"
             className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
           />
@@ -219,14 +251,14 @@ export function CutTrackerView({
           <input
             type="text"
             value={courseTitle}
-            onChange={(e) => setCourseTitle(e.target.value)}
+            onChange={(e) => handleCodeOrTitleChange(courseCode, e.target.value)}
             placeholder="Optional description"
             className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
           />
         </div>
         <div className="md:col-span-3">
           <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-            Meeting Pattern
+            Class Type
           </label>
           <select
             value={pattern}
@@ -242,16 +274,17 @@ export function CutTrackerView({
         </div>
         <div className="md:col-span-2">
           <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-            Total Meetings
+            Allowable Absences
           </label>
           <input
             type="number"
             min={1}
-            max={120}
-            value={totalMeetings}
+            max={24}
+            value={allowableAbsences}
             onChange={(e) => {
+              const nextVal = Number(e.target.value);
               setPattern('CUSTOM');
-              setTotalMeetings(Number(e.target.value));
+              setAllowableAbsences(nextVal);
             }}
             className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
           />
@@ -272,10 +305,10 @@ export function CutTrackerView({
       {attendanceCourses.length === 0 ? (
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-12 text-center bg-white dark:bg-slate-900 space-y-2">
           <p className="text-sm font-medium text-[#0A2240] dark:text-slate-100">
-            No classes tracked for absences yet.
+            No classes tracked for tardiness or absences yet.
           </p>
           <p className="text-xs text-[#475569] dark:text-slate-400 max-w-md mx-auto">
-            Click &ldquo;Import Active Term Courses&rdquo; above or add a class manually to monitor your 20% AdDU cut budget.
+            Click &ldquo;Import Active Term Courses&rdquo; above or add a class manually. Regular classes allow 7 absences; ASF and PATHFIT allow 3. Every 3 lates count as 1 absence.
           </p>
         </div>
       ) : (
@@ -311,9 +344,9 @@ export function CutTrackerView({
                   </div>
 
                   {/* Dual-coded Status */}
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-xs gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 font-semibold ${
+                      className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap ${
                         status.status === 'FD Risk'
                           ? 'text-[#DC2626] dark:text-rose-400'
                           : status.status === 'Caution'
@@ -331,8 +364,8 @@ export function CutTrackerView({
                       <span>{status.status}</span>
                     </span>
 
-                    <span className="font-mono text-[#475569] dark:text-slate-400 tabular-nums">
-                      {course.absences} / {status.maxAllowedCuts} max cuts
+                    <span className="font-mono text-[#475569] dark:text-slate-400 tabular-nums text-right">
+                      {status.effectiveAbsences} / {status.maxAllowableAbsences} allowable
                     </span>
                   </div>
 
@@ -349,44 +382,95 @@ export function CutTrackerView({
                       style={{ width: `${barWidth}%` }}
                     />
                   </div>
-                </div>
 
-                {/* Controls */}
-                <div className="pt-3 border-t border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between gap-2">
-                  <div className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
-                    {status.status === 'FD Risk' ? (
-                      <span className="text-[#DC2626] dark:text-rose-400 font-medium">
-                        Exceeded by {course.absences - status.maxAllowedCuts} cut(s)
-                      </span>
-                    ) : (
-                      <span>
-                        <strong className="font-mono text-[#0A2240] dark:text-slate-100">
-                          {status.remainingCuts}
-                        </strong>{' '}
-                        cut(s) left · {course.totalMeetings} mtgs
+                  {/* Breakdown & Remaining Summary */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+                    <span>
+                      {status.status === 'FD Risk' ? (
+                        <span className="text-[#DC2626] dark:text-rose-400 font-medium">
+                          Over limit by {status.effectiveAbsences - status.maxAllowableAbsences}{' '}
+                          {status.effectiveAbsences - status.maxAllowableAbsences === 1
+                            ? 'absence'
+                            : 'absences'}
+                        </span>
+                      ) : (
+                        <span>
+                          <strong className="font-mono text-[#0A2240] dark:text-slate-100">
+                            {status.remainingAbsences}
+                          </strong>{' '}
+                          allowable {status.remainingAbsences === 1 ? 'absence' : 'absences'} left
+                        </span>
+                      )}
+                    </span>
+
+                    {status.convertedAbsences > 0 && (
+                      <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400">
+                        +{status.convertedAbsences} from lates
                       </span>
                     )}
                   </div>
+                </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onAdjustAbsences(course.id, -1)}
-                      disabled={course.absences <= 0}
-                      aria-label={`Remove cut from ${course.courseCode}`}
-                      className="w-8 h-8 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-[#0A2240] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 inline-flex items-center justify-center"
-                    >
-                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustAbsences(course.id, 1)}
-                      aria-label={`Log absence for ${course.courseCode}`}
-                      className="h-8 px-3 rounded-lg bg-[#0A2240] dark:bg-blue-600 text-white hover:bg-[#003380] dark:hover:bg-blue-500 text-xs font-medium inline-flex items-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Cut</span>
-                    </button>
+                {/* Absences & Lates Controls */}
+                <div className="pt-3 border-t border-[#E2E8F0] dark:border-slate-800 grid grid-cols-2 gap-2.5">
+                  <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E2E8F0] dark:border-slate-700/80">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                        Absences
+                      </div>
+                      <div className="font-mono text-sm font-bold text-[#0A2240] dark:text-slate-100 tabular-nums">
+                        {status.directAbsences}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onAdjustAbsences(course.id, -1)}
+                        disabled={status.directAbsences <= 0}
+                        aria-label={`Remove absence from ${course.courseCode}`}
+                        className="w-7 h-7 rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0A2240] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 inline-flex items-center justify-center"
+                      >
+                        <Minus className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustAbsences(course.id, 1)}
+                        aria-label={`Log absence for ${course.courseCode}`}
+                        className="w-7 h-7 rounded-md bg-[#0A2240] dark:bg-blue-600 text-white hover:bg-[#003380] dark:hover:bg-blue-500 inline-flex items-center justify-center"
+                      >
+                        <Plus className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E2E8F0] dark:border-slate-700/80">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#475569] dark:text-slate-400 whitespace-nowrap">
+                        Lates <span className="font-mono">({status.latesIntoNextAbsence}/3)</span>
+                      </div>
+                      <div className="font-mono text-sm font-bold text-[#0A2240] dark:text-slate-100 tabular-nums">
+                        {status.lates}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onAdjustLates(course.id, -1)}
+                        disabled={status.lates <= 0}
+                        aria-label={`Remove late from ${course.courseCode}`}
+                        className="w-7 h-7 rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0A2240] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 inline-flex items-center justify-center"
+                      >
+                        <Minus className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustLates(course.id, 1)}
+                        aria-label={`Log late for ${course.courseCode}`}
+                        className="w-7 h-7 rounded-md bg-[#0A2240] dark:bg-blue-600 text-white hover:bg-[#003380] dark:hover:bg-blue-500 inline-flex items-center justify-center"
+                      >
+                        <Plus className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

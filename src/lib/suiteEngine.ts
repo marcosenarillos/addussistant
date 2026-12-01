@@ -24,29 +24,49 @@ export const DAY_LABELS: Record<DayCode, string> = {
 
 export const PRESCRIBED_MEETINGS_BY_PATTERN: Record<
   MeetingPattern,
-  { label: string; defaultTotal: number; hint: string }
+  { label: string; defaultTotal: number; defaultAllowable: number; hint: string }
 > = {
   MWF: {
-    label: 'MWF (3x/week)',
-    defaultTotal: 54,
-    hint: '18 weeks × 3 meetings = 54 sessions (10 max cuts)',
+    label: 'Standard Class — MWF (7 allowable absences)',
+    defaultTotal: 36,
+    defaultAllowable: 7,
+    hint: '7 allowable absences · 3 lates = 1 absence',
   },
   TTH: {
-    label: 'TTh / MW (2x/week)',
+    label: 'Standard Class — TTh / MW (7 allowable absences)',
     defaultTotal: 36,
-    hint: '18 weeks × 2 meetings = 36 sessions (7 max cuts)',
+    defaultAllowable: 7,
+    hint: '7 allowable absences · 3 lates = 1 absence',
   },
   WEEKLY: {
-    label: 'Weekly Lab / NSTP (1x/week)',
+    label: 'ASF / PATHFIT (3 allowable absences)',
     defaultTotal: 18,
-    hint: '18 weeks × 1 meeting = 18 sessions (3 max cuts)',
+    defaultAllowable: 3,
+    hint: '3 allowable absences · 3 lates = 1 absence',
   },
   CUSTOM: {
-    label: 'Custom Session Count',
-    defaultTotal: 45,
-    hint: 'Enter exact meetings from your syllabus',
+    label: 'Custom Allowable Absences',
+    defaultTotal: 35,
+    defaultAllowable: 7,
+    hint: 'Custom limit · 3 lates = 1 absence',
   },
 };
+
+export function isThreeAbsenceCourse(code: string, title = ''): boolean {
+  const normCode = code.trim().toUpperCase();
+  const normTitle = title.trim().toUpperCase();
+  return (
+    /^ASF\b/.test(normCode) ||
+    /^ASF\d/.test(normCode) ||
+    /^PATHFIT\b/.test(normCode) ||
+    /^PATHFIT\d/.test(normCode) ||
+    /^PE\b/.test(normCode) ||
+    /^PE\s*\d/.test(normCode) ||
+    normTitle.includes('PATHFIT') ||
+    normTitle.includes('ATENEO STUDENT FORMATION') ||
+    normTitle.includes('PHYSICAL ACTIVITIES TOWARD HEALTH')
+  );
+}
 
 export function createInitialSuiteState(): SuiteState {
   return {
@@ -207,8 +227,13 @@ export function generateScheduleIcs(
 }
 
 export interface AttendanceStatusSummary {
-  maxAllowedCuts: number;
-  remainingCuts: number;
+  maxAllowableAbsences: number;
+  directAbsences: number;
+  lates: number;
+  convertedAbsences: number;
+  latesIntoNextAbsence: number;
+  effectiveAbsences: number;
+  remainingAbsences: number;
   usedPercent: number;
   status: 'Safe' | 'Caution' | 'FD Risk';
 }
@@ -216,21 +241,42 @@ export interface AttendanceStatusSummary {
 export function calculateAttendanceStatus(
   course: AttendanceCourse,
 ): AttendanceStatusSummary {
-  const total = Math.max(1, course.totalMeetings);
-  const maxAllowedCuts = Math.floor(total * 0.2);
-  const remainingCuts = Math.max(0, maxAllowedCuts - course.absences);
-  const usedPercent = Math.min(150, Math.round((course.absences / Math.max(1, maxAllowedCuts)) * 100));
+  const maxAllowableAbsences =
+    course.pattern === 'MWF' || course.pattern === 'TTH'
+      ? 7
+      : course.pattern === 'WEEKLY'
+        ? 3
+        : Math.max(1, Math.floor(Math.max(1, course.totalMeetings) * 0.2));
+
+  const directAbsences = Math.max(0, Number(course.absences) || 0);
+  const lates = Math.max(0, Number(course.lates) || 0);
+  const convertedAbsences = Math.floor(lates / 3);
+  const latesIntoNextAbsence = lates % 3;
+  const effectiveAbsences = directAbsences + convertedAbsences;
+  const remainingAbsences = Math.max(0, maxAllowableAbsences - effectiveAbsences);
+  const usedPercent = Math.min(
+    150,
+    Math.round((effectiveAbsences / Math.max(1, maxAllowableAbsences)) * 100),
+  );
 
   let status: AttendanceStatusSummary['status'] = 'Safe';
-  if (course.absences > maxAllowedCuts) {
+  if (effectiveAbsences > maxAllowableAbsences) {
     status = 'FD Risk';
-  } else if (maxAllowedCuts === 0 ? course.absences > 0 : remainingCuts <= 1 || course.absences / maxAllowedCuts >= 0.75) {
+  } else if (
+    remainingAbsences <= 1 ||
+    effectiveAbsences / Math.max(1, maxAllowableAbsences) >= 0.75
+  ) {
     status = 'Caution';
   }
 
   return {
-    maxAllowedCuts,
-    remainingCuts,
+    maxAllowableAbsences,
+    directAbsences,
+    lates,
+    convertedAbsences,
+    latesIntoNextAbsence,
+    effectiveAbsences,
+    remainingAbsences,
     usedPercent,
     status,
   };
@@ -510,26 +556,39 @@ export function createSampleDeliverablesFromRoadmap(
   const firstActive =
     roadmap.semesters.find((s) => s.courses.some((c) => !c.grade)) ??
     roadmap.semesters[0];
-  if (!firstActive) return [];
-
   const sample: DeliverableItem[] = [];
-  for (const course of firstActive.courses.slice(0, 3)) {
-    const code = course.code.trim();
-    if (!code) continue;
-    const isFormation =
-      code.toUpperCase().startsWith('NSTP') || code.toUpperCase().startsWith('ASF');
-    sample.push({
-      id: createClientId('deliv'),
-      courseCode: code,
-      title: isFormation
-        ? `${code} Community Formation Log`
-        : `${code} Midterm Exam`,
-      period: isFormation ? 'Formation' : 'Midterms',
-      dueDate: '',
-      weightPercent: isFormation ? 0 : 25,
-      completed: false,
-      formationHours: isFormation ? 4 : 0,
-    });
+
+  if (firstActive) {
+    for (const course of firstActive.courses.slice(0, 2)) {
+      const code = course.code.trim().toUpperCase();
+      if (!code) continue;
+      sample.push({
+        id: createClientId('deliv'),
+        courseCode: code,
+        title: `Review ${code} readings & requirements`,
+        priority: 'Normal',
+        notes: '',
+        period: 'Midterms',
+        dueDate: '',
+        weightPercent: 0,
+        completed: false,
+        formationHours: 0,
+      });
+    }
   }
+
+  sample.push({
+    id: createClientId('deliv'),
+    courseCode: 'MISC',
+    title: 'Check SIS / Daigler announcements & weekly errands',
+    priority: 'Normal',
+    notes: '',
+    period: 'Midterms',
+    dueDate: '',
+    weightPercent: 0,
+    completed: false,
+    formationHours: 0,
+  });
+
   return sample;
 }

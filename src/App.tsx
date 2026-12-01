@@ -810,11 +810,26 @@ export default function App() {
         ...prev,
         attendanceCourses: prev.attendanceCourses.map((c) =>
           c.id === id
-            ? { ...c, absences: Math.max(0, Math.min(c.totalMeetings, c.absences + delta)) }
+            ? { ...c, absences: Math.max(0, Math.min(120, c.absences + delta)) }
             : c,
         ),
       }),
-      `Cut update on ${target?.courseCode ?? 'course'}`,
+      `Absence update on ${target?.courseCode ?? 'course'}`,
+    );
+  };
+
+  const handleAdjustLates = (id: string, delta: number) => {
+    const target = suiteRef.current.attendanceCourses.find((c) => c.id === id);
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        attendanceCourses: prev.attendanceCourses.map((c) =>
+          c.id === id
+            ? { ...c, lates: Math.max(0, Math.min(360, (c.lates || 0) + delta)) }
+            : c,
+        ),
+      }),
+      `Late update on ${target?.courseCode ?? 'course'}`,
     );
   };
 
@@ -834,9 +849,9 @@ export default function App() {
   const handleBulkImportAttendance = (courses: AttendanceCourse[], label: string) => {
     mutateSuite(
       (prev) => ({ ...prev, attendanceCourses: [...prev.attendanceCourses, ...courses] }),
-      `Imported cut trackers from ${label}`,
+      `Imported tardiness trackers from ${label}`,
     );
-    showToast(`Added ${courses.length} course cut trackers from ${label}.`);
+    showToast(`Added ${courses.length} tardiness trackers from ${label}.`);
   };
 
   const handleAddDeliverable = (item: DeliverableItem) => {
@@ -857,7 +872,7 @@ export default function App() {
 
   const handleDeleteDeliverable = (id: string) => {
     const target = suiteRef.current.deliverables.find((d) => d.id === id);
-    const label = target?.title || 'deliverable';
+    const label = target?.title || 'backlog';
     mutateSuite(
       (prev) => ({
         ...prev,
@@ -868,11 +883,32 @@ export default function App() {
     showToast(`Removed ${label}`, { canUndo: true, duration: 6000 });
   };
 
-  const handleUpdateFormationGoalHours = (hours: number) => {
+  const handleCycleDeliverablePriority = (id: string) => {
     mutateSuite((prev) => ({
       ...prev,
-      formationGoalHours: Math.max(1, Math.min(500, hours)),
+      deliverables: prev.deliverables.map((d) => {
+        if (d.id !== id) return d;
+        const curr = d.priority ?? 'Normal';
+        const next = curr === 'Normal' ? 'High' : curr === 'High' ? 'Low' : 'Normal';
+        return { ...d, priority: next };
+      }),
     }));
+  };
+
+  const handleClearCompletedDeliverables = () => {
+    const completedCount = suiteRef.current.deliverables.filter((d) => d.completed).length;
+    if (completedCount === 0) return;
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        deliverables: prev.deliverables.filter((d) => !d.completed),
+      }),
+      'Cleared completed backlogs',
+    );
+    showToast(`Cleared ${completedCount} completed backlog(s).`, {
+      canUndo: true,
+      duration: 6000,
+    });
   };
 
   const handleBulkAddDeliverables = (items: DeliverableItem[], label: string) => {
@@ -880,7 +916,7 @@ export default function App() {
       (prev) => ({ ...prev, deliverables: [...prev.deliverables, ...items] }),
       `Seeded ${label}`,
     );
-    showToast(`Added ${items.length} deliverables from ${label}.`);
+    showToast(`Added ${items.length} backlogs from ${label}.`);
   };
 
   const handleSetPrerequisiteOverride = (courseCode: string, prerequisites: string[]) => {
@@ -1245,6 +1281,7 @@ export default function App() {
             attendanceCourses={suite.attendanceCourses}
             onAddAttendanceCourse={handleAddAttendanceCourse}
             onAdjustAbsences={handleAdjustAbsences}
+            onAdjustLates={handleAdjustLates}
             onDeleteAttendanceCourse={handleDeleteAttendanceCourse}
             onBulkImportAttendance={handleBulkImportAttendance}
           />
@@ -1253,12 +1290,13 @@ export default function App() {
         {activeView === 'deliverables' && (
           <DeliverablesView
             roadmap={activeRoadmap}
+            scheduleItems={suite.scheduleItems}
             deliverables={suite.deliverables}
-            formationGoalHours={suite.formationGoalHours}
             onAddDeliverable={handleAddDeliverable}
             onToggleDeliverable={handleToggleDeliverable}
+            onCyclePriority={handleCycleDeliverablePriority}
             onDeleteDeliverable={handleDeleteDeliverable}
-            onUpdateFormationGoalHours={handleUpdateFormationGoalHours}
+            onClearCompleted={handleClearCompletedDeliverables}
             onBulkAddDeliverables={handleBulkAddDeliverables}
           />
         )}

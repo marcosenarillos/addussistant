@@ -27,8 +27,8 @@ const VIEW_TITLES: Record<WorkspaceView, string> = {
   curricula: 'Official AdDU Curricula',
   guide: 'AdDU 4.0 QPI Guide',
   schedule: 'Class Schedule & Conflict Builder',
-  attendance: 'Absence & Cut Tracker (20% Rule)',
-  deliverables: 'Term Deliverable & Exam Planner',
+  attendance: 'Tardiness & Absence Tracker',
+  deliverables: 'Backlogs & To-Do List',
   campus: 'Jacinto Campus Room Decoder & Portals',
 };
 

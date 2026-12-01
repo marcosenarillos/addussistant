@@ -74,7 +74,7 @@
         },
         "deliverables": {
           "type": "array",
-          "description": "Term exam, deliverable, and formation trackers (bounded to 120 items max)."
+          "description": "Class backlogs and miscellaneous to-do tasks (bounded to 120 items max)."
         },
         "formationGoalHours": {
           "type": "number",
