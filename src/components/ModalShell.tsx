@@ -6,6 +6,7 @@ interface ModalShellProps {
   labelledBy: string;
   onClose: () => void;
   onBack?: (() => void) | null;
+  leading?: React.ReactNode;
   maxWidthClass?: string;
   bodySpacingClass?: string;
   children: React.ReactNode;
@@ -16,6 +17,7 @@ export function ModalShell({
   labelledBy,
   onClose,
   onBack,
+  leading,
   maxWidthClass = 'max-w-md',
   bodySpacingClass = 'space-y-5',
   children,
@@ -44,7 +46,7 @@ export function ModalShell({
         className={`${maxWidthClass} w-full bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-xl shadow-xl p-6 ${bodySpacingClass} max-h-[90vh] overflow-y-auto`}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             {onBack && (
               <button
                 type="button"
@@ -55,6 +57,7 @@ export function ModalShell({
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
+            {leading}
             <h2
               id={labelledBy}
               className="text-lg font-bold tracking-tight text-[#0A2240] dark:text-slate-100 text-balance"

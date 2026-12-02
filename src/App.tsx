@@ -13,6 +13,7 @@ import { FlowchartView } from './components/FlowchartView';
 import { GuideView } from './components/GuideView';
 import { HonorsCalculatorView } from './components/HonorsCalculatorView';
 import { HonorsRail } from './components/HonorsRail';
+import { FirstTimeWelcomeModal } from './components/modals/FirstTimeWelcomeModal';
 import { PrivacyTermsView } from './components/PrivacyTermsView';
 import { ProgramDropdown } from './components/ProgramDropdown';
 import { ScheduleBuilderView } from './components/ScheduleBuilderView';
@@ -46,7 +47,9 @@ import {
 import {
   decodeSnapshotFromHash,
   encodeSnapshotUrl,
+  hasSeenOnboarding,
   loadLocalRoadmap,
+  markOnboardingSeen,
   validateAndSanitizeRoadmap,
 } from './lib/storage';
 import { normalizeCourseCode } from './lib/suiteEngine';
@@ -99,6 +102,13 @@ export default function App() {
   const [pendingProgramSwitch, setPendingProgramSwitch] = useState<ProgramTemplate | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [welcomeOpen, setWelcomeOpen] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      !decodeSnapshotFromHash(window.location.hash) &&
+      !hasSeenOnboarding(),
+  );
+  const [programDropdownOpenSignal, setProgramDropdownOpenSignal] = useState(0);
 
   const [addingTerm, setAddingTerm] = useState(false);
   const [newTermYear, setNewTermYear] = useState<number>(1);
@@ -740,6 +750,28 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleDismissWelcome = useCallback(() => {
+    markOnboardingSeen();
+    setWelcomeOpen(false);
+  }, []);
+
+  const handleWelcomePickProgram = useCallback(() => {
+    markOnboardingSeen();
+    setWelcomeOpen(false);
+    setActiveView('planner');
+    setProgramDropdownOpenSignal((prev) => prev + 1);
+  }, []);
+
+  const handleWelcomeCustomCourses = useCallback(() => {
+    markOnboardingSeen();
+    setWelcomeOpen(false);
+    setActiveView('planner');
+    if (!hasAnyEnteredGrades(roadmapRef.current)) {
+      setRoadmap(createBlankRoadmap());
+    }
+    showToast('Switched to a custom academic plan.');
+  }, [showToast]);
+
   const allCollapsed =
     activeRoadmap.semesters.length > 0 && activeRoadmap.semesters.every((s) => s.collapsed);
 
@@ -824,6 +856,7 @@ export default function App() {
                   onRefreshLive={handleRefreshCatalog}
                   refreshingCatalog={refreshingCatalog}
                   disabled={Boolean(snapshotPreview)}
+                  openSignal={programDropdownOpenSignal}
                 />
 
                 {!snapshotPreview && (
@@ -1104,6 +1137,13 @@ export default function App() {
         onEraseAllLocalData={handleEraseAllLocalData}
         onDeleteAccountAndCloudData={handleDeleteAccountAndCloudData}
         onOpenFullPrivacyPage={handleOpenFullPrivacyPage}
+      />
+
+      <FirstTimeWelcomeModal
+        open={welcomeOpen && !snapshotPreview}
+        onPickProgram={handleWelcomePickProgram}
+        onAddCoursesMyself={handleWelcomeCustomCourses}
+        onClose={handleDismissWelcome}
       />
 
       <ToastBanner toast={toast} onUndo={handleUndo} onDismiss={dismissToast} />

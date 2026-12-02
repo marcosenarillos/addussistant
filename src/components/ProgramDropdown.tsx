@@ -13,6 +13,7 @@ interface ProgramDropdownProps {
   onRefreshLive: () => void;
   refreshingCatalog: boolean;
   disabled?: boolean;
+  openSignal?: number;
 }
 
 export function ProgramDropdown({
@@ -24,6 +25,7 @@ export function ProgramDropdown({
   onRefreshLive,
   refreshingCatalog,
   disabled = false,
+  openSignal = 0,
 }: ProgramDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -46,6 +48,12 @@ export function ProgramDropdown({
       setTimeout(() => searchInputRef.current?.focus(), 30);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (openSignal > 0 && !disabled) {
+      setOpen(true);
+    }
+  }, [openSignal, disabled]);
 
   const groupedPrograms = useMemo(() => {
     const filtered = filterPrograms(catalog, search, categoryFilter);

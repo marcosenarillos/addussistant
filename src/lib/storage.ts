@@ -3,7 +3,24 @@ import type { AdduGrade, RoadmapState, SemesterBlock, TermCode } from '../types/
 import { ADDU_GRADE_POINTS, createClientId, formatSemesterTitle } from './qpiEngine';
 
 const LOCAL_STORAGE_KEY = 'addussistant_roadmap_v1';
+const ONBOARDING_SEEN_KEY = 'addussistant_onboarding_seen_v1';
 const VALID_GRADES = new Set<string>(Object.keys(ADDU_GRADE_POINTS));
+
+export function hasSeenOnboarding(): boolean {
+  try {
+    return localStorage.getItem(ONBOARDING_SEEN_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markOnboardingSeen(): void {
+  try {
+    localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
 
 export function loadLocalRoadmap(): RoadmapState | null {
   try {
