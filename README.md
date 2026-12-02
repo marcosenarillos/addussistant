@@ -1,8 +1,8 @@
 # AdDUssistant
 
-An independent academic planning, QPI tracking, and campus companion built for **Ateneo de Davao University (AdDU)** students.
+An independent academic planning, QPI tracking, and campus companion built specifically for **Ateneo de Davao University (AdDU)** students.
 
-> **Note:** AdDUssistant is an student project maintained independently and is not an official Ateneo de Davao University service.
+> **Note:** AdDUssistant is a student project maintained independently and is not an official service, nor is it affiliated with or endorsed by Ateneo de Davao University.
 
 ## Features
 
@@ -17,20 +17,14 @@ An independent academic planning, QPI tracking, and campus companion built for *
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
 - **Cloud Sync (Optional):** Firebase Authentication (Google Sign-In) & Cloud Firestore
 
-## Getting Started
+## Run Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Other scripts:
-
-```bash
-npm run build   # Production build
-npm run lint    # TypeScript type-check (tsc --noEmit)
-```
 
 <div align="center">
-<sub>Independent Student Project · Not affiliated with Ateneo de Davao University</sub>
+<sub>Independent Student Project · Not Affiliated with or Endorsed by Ateneo de Davao University</sub>
 </div>
