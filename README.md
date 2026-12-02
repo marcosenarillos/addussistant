@@ -2,7 +2,7 @@
 
 An independent academic planning, QPI tracking, and campus companion built for **Ateneo de Davao University (AdDU)** students.
 
-> **Note:** AdDUssistant is an independent student project maintained by [Marco Senarillos](https://github.com/marcosenarillos) and is not an official Ateneo de Davao University service.
+> **Note:** AdDUssistant is an student project maintained independently and is not an official Ateneo de Davao University service.
 
 ## Features
 
@@ -31,6 +31,6 @@ npm run build   # Production build
 npm run lint    # TypeScript type-check (tsc --noEmit)
 ```
 
-## Author
-
-Built by **Marco Senarillos** (`marcosenarillos@gmail.com`).
+<div align="center">
+<sub>Independent Student Project · Not affiliated with Ateneo de Davao University</sub>
+</div>
