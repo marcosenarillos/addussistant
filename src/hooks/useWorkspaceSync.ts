@@ -168,10 +168,45 @@ export function useWorkspaceSync({
     'Suite cloud save error',
   );
 
+  const authBusyRef = useRef(false);
+
   const handleSignIn = useCallback(async () => {
+    if (authBusyRef.current) return;
+    authBusyRef.current = true;
     setAuthBusy(true);
     try {
-      const signedInUser = await signInWithGoogle();
+      let signedInUser: User;
+      try {
+        signedInUser = await signInWithGoogle();
+      } catch (error) {
+        const code = (error as { code?: string })?.code ?? '';
+        console.error('Google Sign-In failed:', code || error, error);
+        setSyncStatus('error');
+
+        if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          showToast(
+            `Google Sign-In is not enabled for "${host}". Add it under Firebase Console → Authentication → Authorized domains.`,
+            { duration: 9000 },
+          );
+        } else if (code === 'auth/popup-blocked') {
+          showToast('Popup was blocked by your browser. Allow popups for this site and try again.', {
+            duration: 7000,
+          });
+        } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          showToast('Google Sign-In popup closed before completing.');
+        } else if (code === 'auth/operation-not-allowed') {
+          showToast('Google Sign-In provider is not enabled in Firebase Authentication.', {
+            duration: 7000,
+          });
+        } else {
+          showToast(
+            code ? `Google Sign-In failed (${code}).` : 'Google Sign-In was cancelled or failed.',
+          );
+        }
+        return;
+      }
+
       setSyncStatus('syncing');
       const [cloudData, cloudSuiteData] = await Promise.all([
         loadCloudRoadmap(signedInUser.uid),
@@ -221,10 +256,11 @@ export function useWorkspaceSync({
         }
       }
     } catch (error) {
-      console.error('Sign in failed:', error);
+      console.error('Cloud workspace sync failed after sign-in:', error);
       setSyncStatus('error');
-      showToast('Google Sign-In was cancelled or failed.');
+      showToast('Signed in, but could not load your Google Cloud save right now.');
     } finally {
+      authBusyRef.current = false;
       setAuthBusy(false);
     }
   }, [roadmapRef, suiteRef, setRoadmap, setSuite, showToast]);

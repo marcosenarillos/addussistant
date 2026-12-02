@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { Check } from 'lucide-react';
+import { auth } from '../../lib/firebase';
 import type { CloudSyncStatus } from '../../types/qpi';
 import { ModalShell } from '../ModalShell';
 import type { UtilityModalType } from '../TopBar';
@@ -96,7 +97,9 @@ export function AccountModal({
           type="button"
           onClick={async () => {
             await onSignIn();
-            onClose();
+            if (auth.currentUser) {
+              onClose();
+            }
           }}
           disabled={authBusy}
           className="w-full h-11 px-4 text-sm font-semibold text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
