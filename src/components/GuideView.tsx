@@ -4,13 +4,84 @@ interface GuideViewProps {
   onGoToPlanner: () => void;
 }
 
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+const ADDU_QPI_FAQS: FaqItem[] = [
+  {
+    question: 'What is QPI at Ateneo de Davao University?',
+    answer:
+      'QPI stands for Quality Point Index. At AdDU, it is a unit-weighted grade average where every counted course grade has a 4.0-scale point equivalent and carries weight proportional to its credit units.',
+  },
+  {
+    question: 'What is the QPI formula?',
+    answer:
+      'The QPI formula is total earned quality points divided by total graded QPI units. Quality points for each counted course equal its letter grade point value multiplied by its course units.',
+  },
+  {
+    question: 'How do I calculate my semestral QPI?',
+    answer:
+      'Take only the counted, graded courses for that semester, multiply each course grade point value by its units, add those quality points together, and divide by that semester’s graded QPI units.',
+  },
+  {
+    question: 'How do I calculate cumulative QPI?',
+    answer:
+      'Cumulative QPI combines all counted, graded courses you have taken across every term so far. Because it is weighted by credit units, a 3-unit or 5-unit course affects your cumulative QPI more than a 1-unit course.',
+  },
+  {
+    question: 'What is the AdDU QPI letter grade scale?',
+    answer:
+      'AdDUssistant uses A = 4.0, B+ = 3.5, B = 3.0, C+ = 2.5, C = 2.0, D = 1.0, F = 0.0, and FD (Failure Debarred due to absences) = 0.0. WP (Withdrawn with Permission) does not add quality points or count toward graded units.',
+  },
+  {
+    question: 'What QPI do I need for the President’s List or Dean’s List?',
+    answer:
+      'Semestral honors depend on a single semester’s QPI—not your cumulative QPI—and require at least 15 graded QPI units with zero F or FD grades in that term. President’s List requires 3.70 to 4.00, while Dean’s List requires 3.40 to 3.69.',
+  },
+  {
+    question: 'What QPI do I need for Latin honors at AdDU?',
+    answer:
+      'Latin honors are evaluated at graduation based on your cumulative QPI with zero F or FD history across your curriculum: Summa Cum Laude at 3.80 to 4.00, Magna Cum Laude at 3.60 to 3.79, and Cum Laude at 3.40 to 3.59. Standing shown in AdDUssistant reflects your current entered grades as a planning projection rather than an official conferral.',
+  },
+  {
+    question: 'What is the difference between President’s/Dean’s List and Latin honors?',
+    answer:
+      'President’s List and Dean’s List are semestral honors evaluated one term at a time (and require at least 15 graded units that semester). Latin honors are cumulative across your entire degree and awarded upon graduation. For example, a cumulative QPI of 3.75 reflects Magna Cum Laude standing rather than President’s List.',
+  },
+  {
+    question: 'Do PATHFIT (PE), NSTP, and ASF count toward QPI?',
+    answer:
+      'Per AdDU policy, NSTP and ASF (Arrupe Social Formation) courses are automatically set to Excluded from QPI weighting in AdDUssistant, while PATHFIT / PE courses are counted unless toggled off. You can toggle the QPI inclusion switch on any course row in the Planner to compare scenarios.',
+  },
+  {
+    question: 'Can I check QPI per semester as well as target grades?',
+    answer:
+      'Yes. Each term ledger in the Planner computes its own semestral QPI, unit count, and honor eligibility banner, while the Honors tab projects the average QPI you need across remaining ungraded units to reach Dean’s List, President’s List, or Latin honors.',
+  },
+  {
+    question: 'Can I load my AdDU curriculum or import/export my roadmap?',
+    answer:
+      'Yes. Select any official AdDU program from the curriculum selector (sourced from account-uan.addu.edu.ph), or export and import JSON backups and read-only snapshot links from the Planner. AdDUssistant does not connect to AdDU SIS or import registrar records automatically.',
+  },
+  {
+    question: 'Is AdDUssistant an official Ateneo de Davao University service?',
+    answer:
+      'No. AdDUssistant is an independent student project built and maintained by Marco Senarillos. Use it for academic planning and QPI estimates, and always verify official grades, honors standing, and curriculum requirements through official AdDU portals and registrar records.',
+  },
+];
+
 export function GuideView({ onGoToPlanner }: GuideViewProps) {
   return (
     <div className="max-w-4xl space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] dark:border-slate-800 pb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100">
-            AdDU Quality Point Index (QPI) Reference
+          <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
+            Ateneo de Davao University · 4.0 QPI System
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100 text-balance">
+            AdDU Quality Point Index (QPI) Guide
           </h1>
           <p className="mt-1.5 text-sm text-[#475569] dark:text-slate-400">
             How Ateneo de Davao University computes semestral and cumulative QPI, unit exclusions, and honor rolls.
@@ -109,6 +180,31 @@ export function GuideView({ onGoToPlanner }: GuideViewProps) {
           </ul>
         </section>
       </div>
+
+      {/* Tailored AdDU QPI Questions & Answers */}
+      <section className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#131D33] border-b border-[#E2E8F0] dark:border-slate-800">
+          <h2 className="text-base font-semibold text-[#0A2240] dark:text-slate-100">
+            AdDU QPI &amp; Honors Questions
+          </h2>
+          <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
+            Common questions tailored to Ateneo de Davao University policies and how AdDUssistant calculates estimates.
+          </p>
+        </div>
+
+        <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
+          {ADDU_QPI_FAQS.map((item) => (
+            <div key={item.question} className="px-6 py-5 space-y-1.5">
+              <h3 className="text-sm font-semibold text-[#0A2240] dark:text-slate-100">
+                {item.question}
+              </h3>
+              <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed max-w-[70ch]">
+                {item.answer}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

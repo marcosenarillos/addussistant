@@ -500,7 +500,7 @@ export function FlowchartView({
                               prev === node.normalizedCode ? null : node.normalizedCode,
                             )
                           }
-                          className={`w-full min-h-[112px] p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                          className={`cursor-default w-full min-h-[112px] p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
                             isSelected
                               ? 'bg-white dark:bg-slate-800 border-[#0A2240] dark:border-blue-400 ring-2 ring-[#0A2240]/15 dark:ring-blue-400/20'
                               : node.status === 'completed'

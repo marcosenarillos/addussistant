@@ -120,6 +120,14 @@ export const ADDU_PORTAL_LINKS: AdduPortalLink[] = [
       'Ateneo de Davao academic records and faculty/departmental information gateway.',
   },
   {
+    id: 'calendar',
+    name: 'AdDU Calendar of Activities AY 26-27',
+    url: 'https://docs.google.com/document/d/166yGM_HOS-nWgoT4UWPaC0F5rComXqNAhZQVCD5_4sM/edit?tab=t.0',
+    category: 'Academics & Enrollment',
+    description:
+      'Official university calendar covering enrollment schedules, exam periods, holidays, and major AdDU activities for AY 2026–2027.',
+  },
+  {
     id: 'curriculum',
     name: 'Current Curriculum Prospectus',
     url: 'https://account-uan.addu.edu.ph/current-curriculum',
@@ -138,7 +146,7 @@ export const ADDU_PORTAL_LINKS: AdduPortalLink[] = [
   {
     id: 'opac',
     name: 'Library Book Catalog (OPAC)',
-    url: 'https://lib.addu.edu.ph',
+    url: 'https://opaclibrary.addu.edu.ph/',
     category: 'Library & Research',
     description:
       'Search print holdings, theses, and reserve textbooks across Jacinto campus libraries.',
@@ -146,7 +154,7 @@ export const ADDU_PORTAL_LINKS: AdduPortalLink[] = [
   {
     id: 'hub',
     name: 'Library Collaboration Hub',
-    url: 'https://hub.library.addu.edu.ph',
+    url: 'https://library.addu.edu.ph/booking/',
     category: 'Library & Research',
     description:
       'Reserve study pods and group discussion rooms using your @addu.edu.ph account.',

@@ -20,10 +20,8 @@ import {
 } from 'lucide-react';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { CloudSyncStatus } from '../types/qpi';
+import { FEEDBACK_FORM_URL, PrivacyTermsContent } from './PrivacyTermsContent';
 import type { UtilityModalType } from './TopBar';
-
-// Static feedback form placeholder — swap in your live Google Form URL anytime
-const FEEDBACK_FORM_URL = '';
 
 interface UtilityModalsProps {
   activeModal: UtilityModalType;
@@ -40,6 +38,8 @@ interface UtilityModalsProps {
   onSignOut: () => Promise<void>;
   onForceSync: () => Promise<void>;
   onEraseAllLocalData: () => Promise<void>;
+  onDeleteAccountAndCloudData: () => Promise<void>;
+  onOpenFullPrivacyPage: () => void;
 }
 
 function ModalShell({
@@ -209,6 +209,8 @@ export function UtilityModals({
   onSignOut,
   onForceSync,
   onEraseAllLocalData,
+  onDeleteAccountAndCloudData,
+  onOpenFullPrivacyPage,
 }: UtilityModalsProps) {
   const [feedbackNotice, setFeedbackNotice] = useState(false);
   const [erasing, setErasing] = useState(false);
@@ -304,7 +306,7 @@ export function UtilityModals({
               className="text-xs font-medium text-[#475569] dark:text-slate-300 hover:text-[#0A2240] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>What&rsquo;s stored</span>
+              <span>Privacy &amp; Terms</span>
             </button>
 
             <button
@@ -355,7 +357,7 @@ export function UtilityModals({
               onClick={() => onNavigateModal('privacy', true)}
               className="text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-white underline underline-offset-4 transition-colors"
             >
-              What&apos;s stored, and what isn&apos;t
+              Privacy &amp; Terms (what&apos;s stored)
             </button>
 
             <button
@@ -383,7 +385,7 @@ export function UtilityModals({
         <ul className="space-y-2.5 text-sm text-[#0A2240] dark:text-slate-200">
           {[
             'Kept up to date as you type',
-            'The same figures on your phone and your laptop',
+            'Same figures on every device',
             'Only you can see them',
           ].map((point) => (
             <li key={point} className="flex items-center gap-2.5">
@@ -424,7 +426,7 @@ export function UtilityModals({
             onClick={() => onNavigateModal('privacy', true)}
             className="text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-white underline underline-offset-4 transition-colors"
           >
-            What&apos;s stored, and what isn&apos;t
+            Privacy &amp; Terms (what&apos;s stored)
           </button>
         </div>
       </ModalShell>
@@ -504,40 +506,29 @@ export function UtilityModals({
   if (activeModal === 'privacy') {
     return (
       <ModalShell
-        title="What's stored, and what isn't"
+        title="Privacy & Terms"
         labelledBy="privacy-modal-title"
         onClose={onClose}
         onBack={previousModal ? onBack : null}
+        maxWidthClass="max-w-2xl"
       >
-        <div className="space-y-4 text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-          <p>
-            By default, AdDUssistant keeps everything inside your browser&apos;s local storage so nothing is sent anywhere while you explore or edit your roadmap.
-          </p>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/80 border border-[#E2E8F0] dark:border-slate-700 space-y-1">
-              <div className="font-semibold text-[#0A2240] dark:text-slate-100">
-                Stored on your device
-              </div>
-              <p className="text-[#475569] dark:text-slate-400">
-                Selected AdDU curriculum, entered letter grades, weekly class schedule, tardiness tracker counts, backlogs, prerequisite overrides, and theme preference.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/80 border border-[#E2E8F0] dark:border-slate-700 space-y-1">
-              <div className="font-semibold text-[#0A2240] dark:text-slate-100">
-                When you sign in with Google
-              </div>
-              <p className="text-[#475569] dark:text-slate-400">
-                Your workspace syncs privately to your own authenticated Firebase account so your figures match across devices. No one else can read or edit your records.
-              </p>
-            </div>
-          </div>
-
-          <p className="text-xs text-[#475569] dark:text-slate-400">
-            Privacy details and full terms will be expanded here soon.
-          </p>
-        </div>
+        <PrivacyTermsContent
+          mode="modal"
+          user={user}
+          syncStatus={syncStatus}
+          authBusy={authBusy}
+          onSignIn={onSignIn}
+          onSignOut={onSignOut}
+          onOpenEraseDeviceModal={() => onNavigateModal('erase', true)}
+          onDeleteAccountAndCloudData={async () => {
+            await onDeleteAccountAndCloudData();
+            onClose();
+          }}
+          onOpenFullPage={() => {
+            onClose();
+            onOpenFullPrivacyPage();
+          }}
+        />
       </ModalShell>
     );
   }

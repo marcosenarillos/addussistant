@@ -21,6 +21,7 @@ import { FlowchartView } from './components/FlowchartView';
 import { GuideView } from './components/GuideView';
 import { HonorsCalculatorView } from './components/HonorsCalculatorView';
 import { HonorsRail } from './components/HonorsRail';
+import { PrivacyTermsView } from './components/PrivacyTermsView';
 import { ProgramDropdown } from './components/ProgramDropdown';
 import { ScheduleBuilderView } from './components/ScheduleBuilderView';
 import { SemesterLedger } from './components/SemesterLedger';
@@ -36,6 +37,7 @@ import {
 } from './lib/curriculumCatalog';
 import {
   auth,
+  deleteCloudUserAndData,
   loadCloudRoadmap,
   loadCloudSuite,
   saveCloudRoadmap,
@@ -467,9 +469,10 @@ export default function App() {
         updatedAt: new Date().toISOString(),
       });
     }
-    const restoredMsg = last.description.startsWith('Removed ')
-      ? `Restored ${last.description.slice(8)}`
-      : `Undid ${last.description.charAt(0).toLowerCase()}${last.description.slice(1)}`;
+    const restoredMsg =
+      last.description.startsWith('Removed ') || last.description.startsWith('Cleared ')
+        ? `Restored ${last.description.slice(8)}`
+        : `Undid ${last.description.charAt(0).toLowerCase()}${last.description.slice(1)}`;
     showToast(restoredMsg, { duration: 2400 });
   }, [snapshotPreview, showToast]);
 
@@ -643,6 +646,7 @@ export default function App() {
 
   const handleClearSemesterGrades = (semesterId: string) => {
     const sem = roadmapRef.current.semesters.find((s) => s.id === semesterId);
+    const label = sem?.label ?? 'term';
     mutateRoadmap(
       (prev) => ({
         ...prev,
@@ -652,8 +656,9 @@ export default function App() {
             : s,
         ),
       }),
-      `Cleared grades in ${sem?.label ?? 'term'}`,
+      `Cleared grades in ${label}`,
     );
+    showToast(`Cleared grades in ${label}`, { canUndo: true, duration: 6000 });
   };
 
   const handleDeleteSemester = (semesterId: string) => {
@@ -702,9 +707,9 @@ export default function App() {
           courses: s.courses.map((c) => ({ ...c, grade: null })),
         })),
       }),
-      'Cleared all grades',
+      'Cleared all letter grades',
     );
-    showToast('Cleared all letter grades.', { canUndo: true, duration: 6000 });
+    showToast('Cleared all letter grades', { canUndo: true, duration: 6000 });
   };
 
   // Share & JSON Export/Import
@@ -996,6 +1001,8 @@ export default function App() {
       setSyncStatus('local');
     }
 
+    skipNextCloudSaveRef.current = true;
+    skipNextSuiteCloudSaveRef.current = true;
     clearLocalRoadmap();
     clearLocalSuite();
     undoStackRef.current = [];
@@ -1005,6 +1012,36 @@ export default function App() {
     setSuite(createInitialSuiteState());
     showToast('Erased all local AdDUssistant information on this device.');
   }, [catalog, showToast, user]);
+
+  const handleDeleteAccountAndCloudData = useCallback(async () => {
+    if (cloudSyncTimerRef.current) {
+      window.clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = null;
+    }
+    if (suiteCloudSyncTimerRef.current) {
+      window.clearTimeout(suiteCloudSyncTimerRef.current);
+      suiteCloudSyncTimerRef.current = null;
+    }
+
+    await deleteCloudUserAndData();
+
+    skipNextCloudSaveRef.current = true;
+    skipNextSuiteCloudSaveRef.current = true;
+    clearLocalRoadmap();
+    clearLocalSuite();
+    undoStackRef.current = [];
+    setSyncStatus('local');
+
+    const starter = findProgramByCode(catalog, 'BS-COMPSC') ?? catalog[0];
+    setRoadmap(starter ? buildRoadmapFromProgram(starter) : createBlankRoadmap());
+    setSuite(createInitialSuiteState());
+    showToast('Deleted your AdDUssistant account and all cloud and local data.');
+  }, [catalog, showToast]);
+
+  const handleOpenFullPrivacyPage = useCallback(() => {
+    setActiveView('privacy');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const allCollapsed =
     activeRoadmap.semesters.length > 0 && activeRoadmap.semesters.every((s) => s.collapsed);
@@ -1302,18 +1339,41 @@ export default function App() {
         )}
 
         {activeView === 'campus' && <CampusHubView />}
+
+        {activeView === 'privacy' && (
+          <PrivacyTermsView
+            user={user}
+            syncStatus={syncStatus}
+            authBusy={authBusy}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onOpenEraseDeviceModal={() => handleOpenUtilityModal('erase')}
+            onDeleteAccountAndCloudData={handleDeleteAccountAndCloudData}
+            onGoToPlanner={() => setActiveView('planner')}
+          />
+        )}
         </main>
 
         <footer className="border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1221]">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#475569] dark:text-slate-400">
-            <span>
-              Made with &lt;3 by{' '}
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                Made with &lt;3 by{' '}
+                <button
+                  type="button"
+                  onClick={() => handleOpenUtilityModal('about')}
+                  className="font-medium underline underline-offset-2 text-[#0A2240] dark:text-slate-200 hover:text-[#003380] dark:hover:text-blue-400 transition-colors"
+                >
+                  Marco
+                </button>
+              </span>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
-                onClick={() => handleOpenUtilityModal('about')}
-                className="font-medium underline underline-offset-2 text-[#0A2240] dark:text-slate-200 hover:text-[#003380] dark:hover:text-blue-400 transition-colors"
+                onClick={handleOpenFullPrivacyPage}
+                className="underline underline-offset-2 hover:text-[#0A2240] dark:hover:text-slate-200 transition-colors"
               >
-                Marco
+                Privacy &amp; Terms
               </button>
             </span>
             <span>
@@ -1410,6 +1470,8 @@ export default function App() {
         onSignOut={handleSignOut}
         onForceSync={handleForceSync}
         onEraseAllLocalData={handleEraseAllLocalData}
+        onDeleteAccountAndCloudData={handleDeleteAccountAndCloudData}
+        onOpenFullPrivacyPage={handleOpenFullPrivacyPage}
       />
 
       {/* Bottom Notification / Undo Popup */}

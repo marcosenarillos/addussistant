@@ -102,6 +102,7 @@ export type WorkspaceView =
   | 'schedule'
   | 'attendance'
   | 'deliverables'
-  | 'campus';
+  | 'campus'
+  | 'privacy';
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';

@@ -30,6 +30,7 @@ const VIEW_TITLES: Record<WorkspaceView, string> = {
   attendance: 'Tardiness & Absence Tracker',
   deliverables: 'Backlogs & To-Do List',
   campus: 'Jacinto Campus Room Decoder & Portals',
+  privacy: 'Privacy & Terms',
 };
 
 export function TopBar({

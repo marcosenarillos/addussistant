@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutList,
   ShieldAlert,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import type { WorkspaceView } from '../types/qpi';
@@ -86,6 +87,15 @@ const SUITE_NAV_ITEMS: NavItem[] = [
     label: 'Campus & Portals',
     description: 'Room decoder & AdDU links',
     icon: Building2,
+  },
+];
+
+const INFO_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'privacy',
+    label: 'Privacy & Terms',
+    description: 'Data, cloud sync & terms',
+    icon: ShieldCheck,
   },
 ];
 
@@ -182,6 +192,13 @@ export function Sidebar({
             Term &amp; Campus Tools
           </p>
           <div className="space-y-1">{SUITE_NAV_ITEMS.map(renderNavButton)}</div>
+        </div>
+
+        <div>
+          <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-500">
+            Policy &amp; Info
+          </p>
+          <div className="space-y-1">{INFO_NAV_ITEMS.map(renderNavButton)}</div>
         </div>
       </nav>
 

@@ -1,12 +1,15 @@
 import { initializeApp } from 'firebase/app';
 import {
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
 import {
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -99,6 +102,40 @@ export async function signInWithGoogle(): Promise<User> {
 
 export async function signOutUser(): Promise<void> {
   await signOut(auth);
+}
+
+export async function deleteCloudUserAndData(): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return;
+
+  const uid = currentUser.uid;
+  const roadmapPath = getRoadmapPath(uid);
+  const suitePath = getSuitePath(uid);
+
+  // Delete Firestore documents while authenticated so owner-only security rules allow deletion.
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'roadmaps', DEFAULT_ROADMAP_DOC_ID));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, roadmapPath);
+  }
+
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'suite', DEFAULT_SUITE_DOC_ID));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, suitePath);
+  }
+
+  try {
+    await deleteUser(currentUser);
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'auth/requires-recent-login') {
+      await reauthenticateWithPopup(currentUser, googleProvider);
+      await deleteUser(currentUser);
+      return;
+    }
+    throw error;
+  }
 }
 
 const DEFAULT_ROADMAP_DOC_ID = 'default';

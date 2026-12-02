@@ -85,7 +85,7 @@ export function SemesterLedger({
         <button
           type="button"
           onClick={() => onToggleCollapse(semester.id)}
-          className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 rounded"
+          className="cursor-default flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 rounded"
         >
           {semester.collapsed ? (
             <ChevronRight className="w-4 h-4 text-[#475569] dark:text-slate-400 shrink-0" aria-hidden="true" />
