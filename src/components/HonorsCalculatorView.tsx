@@ -5,12 +5,16 @@ import {
   formatQpi,
   formatUnits,
 } from '../lib/qpiEngine';
-import type { RoadmapSummary } from '../types/qpi';
+import type { RoadmapSummary, SemesterHonorStanding } from '../types/qpi';
 
 interface HonorsCalculatorViewProps {
   summary: RoadmapSummary;
   onGoToPlanner: () => void;
 }
+
+const MAX_QPI = 4.0;
+const DEFAULT_FALLBACK_TARGET_QPI = 3.4;
+const DEFAULT_REMAINING_UNITS = '36';
 
 const TARGET_PRESETS = [
   { label: 'Cum Laude', qpi: 3.4 },
@@ -18,17 +22,28 @@ const TARGET_PRESETS = [
   { label: 'Summa Cum Laude', qpi: 3.8 },
 ];
 
+const HONOR_STANDING_TEXT_CLASSES: Record<SemesterHonorStanding, string> = {
+  "President's List": 'text-[#059669] dark:text-emerald-400',
+  "Dean's List": 'text-[#059669] dark:text-emerald-400',
+  'Ineligible (F/FD)': 'text-[#DC2626] dark:text-rose-400',
+  'Below 15 Units': 'text-[#D97706] dark:text-amber-400',
+  'Regular Standing': 'text-[#475569] dark:text-slate-400',
+  Pending: 'text-[#475569] dark:text-slate-400',
+};
+
 export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculatorViewProps) {
   const [targetQpi, setTargetQpi] = useState<string>('3.60');
   const [remainingUnitsInput, setRemainingUnitsInput] = useState<string>(
-    summary.remainingQpiUnits > 0 ? String(summary.remainingQpiUnits) : '36',
+    summary.remainingQpiUnits > 0 ? String(summary.remainingQpiUnits) : DEFAULT_REMAINING_UNITS,
   );
 
   const parsedTarget = Number.parseFloat(targetQpi);
   const parsedRemaining = Number.parseFloat(remainingUnitsInput);
 
   const projection = useMemo(() => {
-    const t = Number.isFinite(parsedTarget) ? Math.min(4.0, Math.max(0, parsedTarget)) : 3.4;
+    const t = Number.isFinite(parsedTarget)
+      ? Math.min(MAX_QPI, Math.max(0, parsedTarget))
+      : DEFAULT_FALLBACK_TARGET_QPI;
     const r = Number.isFinite(parsedRemaining) ? Math.max(0, parsedRemaining) : 0;
     return calculateTargetQpiProjection(
       summary.totalQualityPoints,
@@ -232,7 +247,7 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
               {/* Minimalist Bar Trajectory */}
               <div className="space-y-3">
                 {gradedSemesters.map((sem) => {
-                  const pct = sem.qpi !== null ? (sem.qpi / 4.0) * 100 : 0;
+                  const pct = sem.qpi !== null ? (sem.qpi / MAX_QPI) * 100 : 0;
                   const qualifies =
                     sem.honorStanding === "President's List" ||
                     sem.honorStanding === "Dean's List";
@@ -286,16 +301,7 @@ export function HonorsCalculatorView({ summary, onGoToPlanner }: HonorsCalculato
                         </td>
                         <td className="py-2.5 pl-3 text-right text-xs">
                           <span
-                            className={`inline-flex items-center gap-1 font-medium ${
-                              sem.honorStanding === "President's List" ||
-                              sem.honorStanding === "Dean's List"
-                                ? 'text-[#059669] dark:text-emerald-400'
-                                : sem.honorStanding === 'Ineligible (F/FD)'
-                                  ? 'text-[#DC2626] dark:text-rose-400'
-                                  : sem.honorStanding === 'Below 15 Units'
-                                    ? 'text-[#D97706] dark:text-amber-400'
-                                    : 'text-[#475569] dark:text-slate-400'
-                            }`}
+                            className={`inline-flex items-center gap-1 font-medium ${HONOR_STANDING_TEXT_CLASSES[sem.honorStanding]}`}
                           >
                             {(sem.honorStanding === "President's List" ||
                               sem.honorStanding === "Dean's List") && (

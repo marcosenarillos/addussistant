@@ -3,16 +3,16 @@ import {
   AlertTriangle,
   CalendarPlus,
   CheckCircle2,
-  Minus,
   OctagonAlert,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { createClientId } from '../lib/qpiEngine';
+import { createClientId, findActiveSemester } from '../lib/qpiEngine';
 import {
   calculateAttendanceStatus,
   isThreeAbsenceCourse,
   PRESCRIBED_MEETINGS_BY_PATTERN,
+  type AttendanceStatusSummary,
 } from '../lib/suiteEngine';
 import type { RoadmapState } from '../types/qpi';
 import type {
@@ -20,6 +20,7 @@ import type {
   MeetingPattern,
   ScheduleItem,
 } from '../types/suite';
+import { AttendanceCounterControl } from './attendance/AttendanceCounterControl';
 
 interface CutTrackerViewProps {
   roadmap: RoadmapState;
@@ -31,6 +32,27 @@ interface CutTrackerViewProps {
   onDeleteAttendanceCourse: (id: string) => void;
   onBulkImportAttendance: (courses: AttendanceCourse[], label: string) => void;
 }
+
+const ATTENDANCE_STATUS_STYLES: Record<
+  AttendanceStatusSummary['status'],
+  { text: string; bar: string; Icon: typeof CheckCircle2 }
+> = {
+  Safe: {
+    text: 'text-[#059669] dark:text-emerald-400',
+    bar: 'bg-[#059669] dark:bg-emerald-500',
+    Icon: CheckCircle2,
+  },
+  Caution: {
+    text: 'text-[#D97706] dark:text-amber-400',
+    bar: 'bg-[#D97706] dark:bg-amber-500',
+    Icon: AlertTriangle,
+  },
+  'FD Risk': {
+    text: 'text-[#DC2626] dark:text-rose-400',
+    bar: 'bg-[#DC2626] dark:bg-rose-500',
+    Icon: OctagonAlert,
+  },
+};
 
 export function CutTrackerView({
   roadmap,
@@ -45,7 +67,9 @@ export function CutTrackerView({
   const [courseCode, setCourseCode] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
   const [pattern, setPattern] = useState<MeetingPattern>('MWF');
-  const [allowableAbsences, setAllowableAbsences] = useState<number>(7);
+  const [allowableAbsences, setAllowableAbsences] = useState<number>(
+    PRESCRIBED_MEETINGS_BY_PATTERN.MWF.defaultAllowable,
+  );
   const [notes, setNotes] = useState('');
 
   const stats = useMemo(() => {
@@ -67,10 +91,10 @@ export function CutTrackerView({
     if (pattern !== 'CUSTOM') {
       if (isThreeAbsenceCourse(nextCode, nextTitle)) {
         setPattern('WEEKLY');
-        setAllowableAbsences(3);
+        setAllowableAbsences(PRESCRIBED_MEETINGS_BY_PATTERN.WEEKLY.defaultAllowable);
       } else if (pattern === 'WEEKLY') {
         setPattern('MWF');
-        setAllowableAbsences(7);
+        setAllowableAbsences(PRESCRIBED_MEETINGS_BY_PATTERN.MWF.defaultAllowable);
       }
     }
   };
@@ -87,7 +111,10 @@ export function CutTrackerView({
     const cleanCode = courseCode.trim().toUpperCase();
     if (!cleanCode) return;
 
-    const clampedAllowable = Math.max(1, Math.min(24, Math.round(allowableAbsences) || 7));
+    const clampedAllowable = Math.max(
+      1,
+      Math.min(24, Math.round(allowableAbsences) || PRESCRIBED_MEETINGS_BY_PATTERN.MWF.defaultAllowable),
+    );
     const totalMeetings =
       pattern === 'CUSTOM'
         ? clampedAllowable * 5
@@ -107,7 +134,7 @@ export function CutTrackerView({
     setCourseCode('');
     setCourseTitle('');
     setPattern('MWF');
-    setAllowableAbsences(7);
+    setAllowableAbsences(PRESCRIBED_MEETINGS_BY_PATTERN.MWF.defaultAllowable);
     setNotes('');
   };
 
@@ -126,10 +153,7 @@ export function CutTrackerView({
                 ? 'TTH'
                 : 'MWF',
           }))
-        : (
-            roadmap.semesters.find((s) => s.courses.some((c) => !c.grade)) ??
-            roadmap.semesters[0]
-          )?.courses.map((c) => ({
+        : findActiveSemester(roadmap)?.courses.map((c) => ({
             code: c.code,
             title: c.title,
             pattern: isThreeAbsenceCourse(c.code, c.title)
@@ -164,7 +188,6 @@ export function CutTrackerView({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] dark:border-slate-800 pb-6">
         <div>
           <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
@@ -192,7 +215,7 @@ export function CutTrackerView({
         </button>
       </div>
 
-      {/* KPI Row (equal-height cards) */}
+      {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 min-h-[88px] flex flex-col justify-between">
           <span className="text-xs text-[#475569] dark:text-slate-400">Tracked Courses</span>
@@ -316,6 +339,9 @@ export function CutTrackerView({
           {attendanceCourses.map((course) => {
             const status = calculateAttendanceStatus(course);
             const barWidth = Math.min(100, status.usedPercent);
+            const style = ATTENDANCE_STATUS_STYLES[status.status];
+            const StatusIcon = style.Icon;
+            const overBy = status.effectiveAbsences - status.maxAllowableAbsences;
 
             return (
               <div
@@ -346,21 +372,9 @@ export function CutTrackerView({
                   {/* Dual-coded Status */}
                   <div className="flex items-center justify-between text-xs gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap ${
-                        status.status === 'FD Risk'
-                          ? 'text-[#DC2626] dark:text-rose-400'
-                          : status.status === 'Caution'
-                            ? 'text-[#D97706] dark:text-amber-400'
-                            : 'text-[#059669] dark:text-emerald-400'
-                      }`}
+                      className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap ${style.text}`}
                     >
-                      {status.status === 'FD Risk' ? (
-                        <OctagonAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      ) : status.status === 'Caution' ? (
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      )}
+                      <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{status.status}</span>
                     </span>
 
@@ -372,13 +386,7 @@ export function CutTrackerView({
                   {/* Progress Meter */}
                   <div className="h-2 w-full bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-full overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-200 ${
-                        status.status === 'FD Risk'
-                          ? 'bg-[#DC2626] dark:bg-rose-500'
-                          : status.status === 'Caution'
-                            ? 'bg-[#D97706] dark:bg-amber-500'
-                            : 'bg-[#059669] dark:bg-emerald-500'
-                      }`}
+                      className={`h-full transition-all duration-200 ${style.bar}`}
                       style={{ width: `${barWidth}%` }}
                     />
                   </div>
@@ -388,10 +396,7 @@ export function CutTrackerView({
                     <span>
                       {status.status === 'FD Risk' ? (
                         <span className="text-[#DC2626] dark:text-rose-400 font-medium">
-                          Over limit by {status.effectiveAbsences - status.maxAllowableAbsences}{' '}
-                          {status.effectiveAbsences - status.maxAllowableAbsences === 1
-                            ? 'absence'
-                            : 'absences'}
+                          Over limit by {overBy} {overBy === 1 ? 'absence' : 'absences'}
                         </span>
                       ) : (
                         <span>
@@ -413,65 +418,21 @@ export function CutTrackerView({
 
                 {/* Absences & Lates Controls */}
                 <div className="pt-3 border-t border-[#E2E8F0] dark:border-slate-800 grid grid-cols-2 gap-2.5">
-                  <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E2E8F0] dark:border-slate-700/80">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#475569] dark:text-slate-400">
-                        Absences
-                      </div>
-                      <div className="font-mono text-sm font-bold text-[#0A2240] dark:text-slate-100 tabular-nums">
-                        {status.directAbsences}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onAdjustAbsences(course.id, -1)}
-                        disabled={status.directAbsences <= 0}
-                        aria-label={`Remove absence from ${course.courseCode}`}
-                        className="w-7 h-7 rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0A2240] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 inline-flex items-center justify-center"
-                      >
-                        <Minus className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onAdjustAbsences(course.id, 1)}
-                        aria-label={`Log absence for ${course.courseCode}`}
-                        className="w-7 h-7 rounded-md bg-[#0A2240] dark:bg-blue-600 text-white hover:bg-[#003380] dark:hover:bg-blue-500 inline-flex items-center justify-center"
-                      >
-                        <Plus className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E2E8F0] dark:border-slate-700/80">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-[#475569] dark:text-slate-400 whitespace-nowrap">
-                        Lates <span className="font-mono">({status.latesIntoNextAbsence}/3)</span>
-                      </div>
-                      <div className="font-mono text-sm font-bold text-[#0A2240] dark:text-slate-100 tabular-nums">
-                        {status.lates}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onAdjustLates(course.id, -1)}
-                        disabled={status.lates <= 0}
-                        aria-label={`Remove late from ${course.courseCode}`}
-                        className="w-7 h-7 rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0A2240] dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 inline-flex items-center justify-center"
-                      >
-                        <Minus className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onAdjustLates(course.id, 1)}
-                        aria-label={`Log late for ${course.courseCode}`}
-                        className="w-7 h-7 rounded-md bg-[#0A2240] dark:bg-blue-600 text-white hover:bg-[#003380] dark:hover:bg-blue-500 inline-flex items-center justify-center"
-                      >
-                        <Plus className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
+                  <AttendanceCounterControl
+                    label="Absences"
+                    value={status.directAbsences}
+                    decrementAriaLabel={`Remove absence from ${course.courseCode}`}
+                    incrementAriaLabel={`Log absence for ${course.courseCode}`}
+                    onAdjust={(delta) => onAdjustAbsences(course.id, delta)}
+                  />
+                  <AttendanceCounterControl
+                    label="Lates"
+                    subLabel={`(${status.latesIntoNextAbsence}/3)`}
+                    value={status.lates}
+                    decrementAriaLabel={`Remove late from ${course.courseCode}`}
+                    incrementAriaLabel={`Log late for ${course.courseCode}`}
+                    onAdjust={(delta) => onAdjustLates(course.id, delta)}
+                  />
                 </div>
               </div>
             );

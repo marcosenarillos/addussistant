@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, RefreshCw, Search } from 'lucide-react';
 import { CLUSTER_DISPLAY_ORDER, getCategoryLabel, getClusterName } from '../data/clusters';
+import { filterPrograms, PROGRAM_CATEGORY_TABS } from '../lib/curriculumCatalog';
 import type { ProgramTemplate } from '../types/qpi';
 
 interface ProgramDropdownProps {
@@ -47,26 +48,7 @@ export function ProgramDropdown({
   }, [open]);
 
   const groupedPrograms = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const filtered = catalog.filter((program) => {
-      if (categoryFilter !== 'ALL') {
-        if (categoryFilter === 'GRADUATE') {
-          if (program.category !== 'GRADUATE' && program.category !== 'POST-GRADUATE') {
-            return false;
-          }
-        } else if (program.category !== categoryFilter) {
-          return false;
-        }
-      }
-
-      if (!query) return true;
-      const clusterName = getClusterName(program.divisionCode).toLowerCase();
-      return (
-        program.code.toLowerCase().includes(query) ||
-        program.description.toLowerCase().includes(query) ||
-        clusterName.includes(query)
-      );
-    });
+    const filtered = filterPrograms(catalog, search, categoryFilter);
 
     const groups = new Map<string, ProgramTemplate[]>();
     for (const p of filtered) {
@@ -164,12 +146,7 @@ export function ProgramDropdown({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg">
-                {[
-                  { id: 'ALL', label: 'All' },
-                  { id: 'COLLEGIATE', label: 'Undergraduate' },
-                  { id: 'GRADUATE', label: 'Graduate' },
-                  { id: 'LAW', label: 'Law' },
-                ].map((tab) => (
+                {PROGRAM_CATEGORY_TABS.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"

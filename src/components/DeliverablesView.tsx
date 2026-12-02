@@ -1,23 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Circle,
-  Flag,
-  FolderKanban,
-  ListChecks,
-  Plus,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
-import { createClientId } from '../lib/qpiEngine';
+import { FolderKanban, ListChecks, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { getTodayIso, isMiscCode, sortBacklogs } from '../lib/backlogHelpers';
+import { findActiveSemester } from '../lib/qpiEngine';
 import { createSampleDeliverablesFromRoadmap } from '../lib/suiteEngine';
 import type { RoadmapState } from '../types/qpi';
-import type {
-  BacklogPriority,
-  DeliverableItem,
-  ScheduleItem,
-} from '../types/suite';
+import type { DeliverableItem, ScheduleItem } from '../types/suite';
+import { BacklogForm } from './backlogs/BacklogForm';
+import { BacklogItemRow } from './backlogs/BacklogItemRow';
 
 interface DeliverablesViewProps {
   roadmap: RoadmapState;
@@ -31,30 +20,17 @@ interface DeliverablesViewProps {
   onBulkAddDeliverables: (items: DeliverableItem[], label: string) => void;
 }
 
-const PRIORITY_RANK: Record<BacklogPriority, number> = {
-  High: 0,
-  Normal: 1,
-  Low: 2,
-};
+const SCOPE_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'classes', label: 'Classes' },
+  { id: 'misc', label: 'Miscellaneous' },
+] as const;
 
-function isMiscCode(code: string): boolean {
-  const norm = code.trim().toUpperCase();
-  return !norm || norm === 'MISC' || norm === 'GENERAL';
-}
-
-function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function formatDueDateDisplay(isoDate: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-  if (!match) return isoDate;
-  return `${match[2]}/${match[3]}/${match[1]}`;
-}
+const STATUS_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'pending', label: 'Pending' },
+  { id: 'completed', label: 'Done' },
+] as const;
 
 export function DeliverablesView({
   roadmap,
@@ -74,11 +50,6 @@ export function DeliverablesView({
 
   const [targetType, setTargetType] = useState<string>('MISC');
   const [customClassCode, setCustomClassCode] = useState<string>('');
-  const [title, setTitle] = useState('');
-  const [priority, setPriority] = useState<BacklogPriority>('Normal');
-  const [dueDate, setDueDate] = useState('');
-  const [notes, setNotes] = useState('');
-  const [showNoteField, setShowNoteField] = useState(false);
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -86,42 +57,28 @@ export function DeliverablesView({
   // Collect class options from Schedule first, then active/all Roadmap courses
   const classOptions = useMemo(() => {
     const map = new Map<string, string>();
-    for (const s of scheduleItems) {
-      const code = s.courseCode.trim().toUpperCase();
+    const addOption = (rawCode: string, rawTitle: string) => {
+      const code = rawCode.trim().toUpperCase();
       if (code && !isMiscCode(code) && !map.has(code)) {
-        map.set(code, s.courseTitle.trim());
+        map.set(code, rawTitle.trim());
       }
-    }
-    const activeSem =
-      roadmap.semesters.find((sem) => sem.courses.some((c) => !c.grade)) ??
-      roadmap.semesters[0];
+    };
+
+    for (const s of scheduleItems) addOption(s.courseCode, s.courseTitle);
+    const activeSem = findActiveSemester(roadmap);
     if (activeSem) {
-      for (const c of activeSem.courses) {
-        const code = c.code.trim().toUpperCase();
-        if (code && !isMiscCode(code) && !map.has(code)) {
-          map.set(code, c.title.trim());
-        }
-      }
+      for (const c of activeSem.courses) addOption(c.code, c.title);
     }
     for (const sem of roadmap.semesters) {
-      for (const c of sem.courses) {
-        const code = c.code.trim().toUpperCase();
-        if (code && !isMiscCode(code) && !map.has(code)) {
-          map.set(code, c.title.trim());
-        }
-      }
+      for (const c of sem.courses) addOption(c.code, c.title);
     }
-    for (const item of deliverables) {
-      const code = item.courseCode.trim().toUpperCase();
-      if (code && !isMiscCode(code) && !map.has(code)) {
-        map.set(code, '');
-      }
-    }
+    for (const item of deliverables) addOption(item.courseCode, '');
+
     return Array.from(map.entries()).map(([code, courseTitle]) => ({
       code,
       title: courseTitle,
     }));
-  }, [scheduleItems, roadmap.semesters, deliverables]);
+  }, [scheduleItems, roadmap, deliverables]);
 
   const classTitleLookup = useMemo(() => {
     const map = new Map<string, string>();
@@ -146,28 +103,14 @@ export function DeliverablesView({
     const pendingItems = deliverables.filter((d) => !d.completed);
     const pending = pendingItems.length;
     const pendingMisc = pendingItems.filter((d) => isMiscCode(d.courseCode)).length;
-    const pendingClass = pending - pendingMisc;
     return {
       total,
       completed,
       pending,
-      pendingClass,
+      pendingClass: pending - pendingMisc,
       pendingMisc,
     };
   }, [deliverables]);
-
-  const sortBacklogs = (list: DeliverableItem[]) => {
-    return [...list].sort((a, b) => {
-      if (a.completed !== b.completed) return a.completed ? 1 : -1;
-      const pA = PRIORITY_RANK[a.priority ?? 'Normal'];
-      const pB = PRIORITY_RANK[b.priority ?? 'Normal'];
-      if (pA !== pB) return pA - pB;
-      if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-      if (a.dueDate) return -1;
-      if (b.dueDate) return 1;
-      return a.title.localeCompare(b.title);
-    });
-  };
 
   const filtered = useMemo(() => {
     const list = deliverables.filter((item) => {
@@ -207,44 +150,16 @@ export function DeliverablesView({
 
     return keys.map((key) => {
       const items = sortBacklogs(groupMap.get(key) ?? []);
-      const pendingCount = items.filter((i) => !i.completed).length;
       return {
         key,
         label: key === 'MISC' ? 'Miscellaneous' : key,
-        subtitle: key === 'MISC' ? 'Errands, org work & general tasks' : classTitleLookup.get(key) || '',
+        subtitle:
+          key === 'MISC' ? 'Errands, org work & general tasks' : classTitleLookup.get(key) || '',
         items,
-        pendingCount,
+        pendingCount: items.filter((i) => !i.completed).length,
       };
     });
   }, [filtered, classTitleLookup]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
-    const resolvedCode =
-      targetType === '__CUSTOM__'
-        ? (customClassCode.trim().toUpperCase() || 'MISC').slice(0, 32)
-        : targetType;
-
-    onAddDeliverable({
-      id: createClientId('deliv'),
-      courseCode: resolvedCode,
-      title: title.trim().slice(0, 140),
-      priority,
-      notes: notes.trim().slice(0, 200),
-      period: 'Midterms',
-      dueDate: dueDate.slice(0, 20),
-      weightPercent: 0,
-      completed: false,
-      formationHours: 0,
-    });
-
-    setTitle('');
-    setDueDate('');
-    setNotes('');
-    setShowNoteField(false);
-  };
 
   const handleQuickAddForGroup = (groupKey: string) => {
     setTargetType(groupKey);
@@ -262,123 +177,8 @@ export function DeliverablesView({
     }
   };
 
-  const renderBacklogRow = (item: DeliverableItem, showCourseTag: boolean) => {
-    const itemPriority: BacklogPriority = item.priority ?? 'Normal';
-    const misc = isMiscCode(item.courseCode);
-    const isOverdue = Boolean(item.dueDate && !item.completed && item.dueDate < todayIso);
-    const formattedDueDate = item.dueDate ? formatDueDateDisplay(item.dueDate) : '';
-
-    return (
-      <div
-        key={item.id}
-        className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC]/60 dark:hover:bg-slate-800/40 transition-colors"
-      >
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => onToggleDeliverable(item.id)}
-            aria-label={item.completed ? 'Mark as pending' : 'Mark as completed'}
-            className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-              item.completed
-                ? 'bg-[#059669] dark:bg-emerald-600 border-[#059669] dark:border-emerald-600 text-white'
-                : 'border-[#CBD5E1] dark:border-slate-600 bg-white dark:bg-slate-800 text-transparent hover:border-[#0A2240] dark:hover:border-slate-400'
-            }`}
-          >
-            {item.completed ? (
-              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-            ) : (
-              <Circle className="w-3 h-3" aria-hidden="true" />
-            )}
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <div
-              className={`text-sm font-medium break-words ${
-                item.completed
-                  ? 'line-through text-[#475569] dark:text-slate-500'
-                  : 'text-[#0A2240] dark:text-slate-100'
-              }`}
-            >
-              {item.title}
-            </div>
-
-            {item.notes && (
-              <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400 break-words">
-                {item.notes}
-              </p>
-            )}
-
-            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#475569] dark:text-slate-400">
-              {showCourseTag && (
-                <span className="font-mono font-semibold text-[#0A2240] dark:text-slate-200">
-                  {misc ? 'Misc' : item.courseCode}
-                </span>
-              )}
-
-              {item.dueDate && (
-                <>
-                  {showCourseTag && <span aria-hidden="true">·</span>}
-                  <span
-                    className={`font-mono ${
-                      isOverdue
-                        ? 'text-[#DC2626] dark:text-rose-400 font-semibold'
-                        : 'text-[#475569] dark:text-slate-400'
-                    }`}
-                  >
-                    {isOverdue ? `Overdue (${formattedDueDate})` : `Due ${formattedDueDate}`}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => onCyclePriority(item.id)}
-            title="Click to cycle priority (Normal → High → Low)"
-            className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md border transition-colors ${
-              itemPriority === 'High'
-                ? 'border-[#DC2626]/30 dark:border-rose-500/40 text-[#DC2626] dark:text-rose-400 bg-[#DC2626]/5 dark:bg-rose-500/10'
-                : itemPriority === 'Low'
-                  ? 'border-[#E2E8F0] dark:border-slate-700 text-[#64748B] dark:text-slate-500 bg-[#F8FAFC] dark:bg-slate-800/60'
-                  : 'border-[#E2E8F0] dark:border-slate-700 text-[#475569] dark:text-slate-300 bg-white dark:bg-slate-800/60 hover:border-[#0A2240]/30'
-            }`}
-          >
-            <Flag className="w-3 h-3" aria-hidden="true" />
-            <span>{itemPriority}</span>
-          </button>
-
-          <span
-            className={`hidden sm:inline-flex items-center gap-1 text-xs font-medium min-w-[64px] justify-end ${
-              item.completed
-                ? 'text-[#059669] dark:text-emerald-400'
-                : 'text-[#475569] dark:text-slate-400'
-            }`}
-          >
-            {item.completed && (
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-            <span>{item.completed ? 'Done' : 'Pending'}</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={() => onDeleteDeliverable(item.id)}
-            aria-label={`Delete ${item.title}`}
-            className="p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] dark:border-slate-800 pb-6">
         <div>
           <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
@@ -417,7 +217,7 @@ export function DeliverablesView({
         </div>
       </div>
 
-      {/* KPI Row (equal-height cards) */}
+      {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 min-h-[88px] flex flex-col justify-between">
           <span className="text-xs text-[#475569] dark:text-slate-400">Pending Tasks</span>
@@ -447,148 +247,27 @@ export function DeliverablesView({
         </div>
       </div>
 
-      {/* Add Backlog Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-[#131D33] p-5 space-y-3"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-4">
-            <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-              Task / To-do
-            </label>
-            <input
-              ref={titleInputRef}
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Finish Lab 3, submit clearance, review slides"
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-            />
-          </div>
-
-          <div className="md:col-span-3">
-            <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-              Class or Miscellaneous
-            </label>
-            {targetType === '__CUSTOM__' ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={customClassCode}
-                  onChange={(e) => setCustomClassCode(e.target.value)}
-                  placeholder="e.g. CS 2136"
-                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetType('MISC');
-                    setCustomClassCode('');
-                  }}
-                  className="px-2.5 py-2 text-xs font-medium text-[#475569] dark:text-slate-300 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:text-[#0A2240] shrink-0"
-                >
-                  List
-                </button>
-              </div>
-            ) : (
-              <select
-                value={targetType}
-                onChange={(e) => setTargetType(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-              >
-                <option value="MISC">Miscellaneous (No class)</option>
-                {classOptions.length > 0 && (
-                  <optgroup label="Your Classes">
-                    {classOptions.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.title ? `${c.code} — ${c.title}` : c.code}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <option value="__CUSTOM__">+ Other class code…</option>
-              </select>
-            )}
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-              Priority
-            </label>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as BacklogPriority)}
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-            >
-              <option value="High">High</option>
-              <option value="Normal">Normal</option>
-              <option value="Low">Low</option>
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
-              Due Date (Optional)
-            </label>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-            />
-          </div>
-
-          <div className="md:col-span-1">
-            <button
-              type="submit"
-              disabled={!title.trim()}
-              className="w-full py-2 px-3 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Add</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {showNoteField ? (
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional note (e.g. Submit on Daigler, bring printed copy)"
-              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowNoteField(true)}
-              className="text-[11px] font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-200 transition-colors"
-            >
-              + Add optional note
-            </button>
-          )}
-        </div>
-      </form>
+      <BacklogForm
+        classOptions={classOptions}
+        targetType={targetType}
+        customClassCode={customClassCode}
+        titleInputRef={titleInputRef}
+        onTargetTypeChange={setTargetType}
+        onCustomClassCodeChange={setCustomClassCode}
+        onAddDeliverable={onAddDeliverable}
+      />
 
       {/* Filter & View Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 p-0.5 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'classes', label: 'Classes' },
-              { id: 'misc', label: 'Miscellaneous' },
-            ].map((tab) => (
+            {SCOPE_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => {
-                  const nextScope = tab.id as 'all' | 'classes' | 'misc';
-                  setScopeFilter(nextScope);
-                  if (nextScope === 'misc') setSelectedClassFilter('ALL');
+                  setScopeFilter(tab.id);
+                  if (tab.id === 'misc') setSelectedClassFilter('ALL');
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   scopeFilter === tab.id
@@ -620,15 +299,11 @@ export function DeliverablesView({
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 p-0.5 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'pending', label: 'Pending' },
-              { id: 'completed', label: 'Done' },
-            ].map((tab) => (
+            {STATUS_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setStatusFilter(tab.id as 'all' | 'pending' | 'completed')}
+                onClick={() => setStatusFilter(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                   statusFilter === tab.id
                     ? 'bg-[#0A2240] dark:bg-blue-600 text-white'
@@ -720,14 +395,34 @@ export function DeliverablesView({
               </div>
 
               <div className="divide-y divide-[#E2E8F0]/70 dark:divide-slate-800">
-                {group.items.map((item) => renderBacklogRow(item, false))}
+                {group.items.map((item) => (
+                  <BacklogItemRow
+                    key={item.id}
+                    item={item}
+                    showCourseTag={false}
+                    todayIso={todayIso}
+                    onToggle={onToggleDeliverable}
+                    onCyclePriority={onCyclePriority}
+                    onDelete={onDeleteDeliverable}
+                  />
+                ))}
               </div>
             </section>
           ))}
         </div>
       ) : (
         <div className="border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 divide-y divide-[#E2E8F0]/70 dark:divide-slate-800 overflow-hidden">
-          {filtered.map((item) => renderBacklogRow(item, true))}
+          {filtered.map((item) => (
+            <BacklogItemRow
+              key={item.id}
+              item={item}
+              showCourseTag={true}
+              todayIso={todayIso}
+              onToggle={onToggleDeliverable}
+              onCyclePriority={onCyclePriority}
+              onDelete={onDeleteDeliverable}
+            />
+          ))}
         </div>
       )}
     </div>

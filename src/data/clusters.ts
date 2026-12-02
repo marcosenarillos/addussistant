@@ -1,4 +1,4 @@
-export const ADDU_CLUSTER_NAMES: Record<string, string> = {
+const ADDU_CLUSTER_NAMES: Record<string, string> = {
   CS: 'Computer Studies',
   ACC: 'Accountancy',
   BA: 'Business and Governance',
@@ -16,7 +16,7 @@ export const ADDU_CLUSTER_NAMES: Record<string, string> = {
   CUSTOM: 'Custom Plan',
 };
 
-export const CATEGORY_LABELS: Record<string, string> = {
+const CATEGORY_LABELS: Record<string, string> = {
   COLLEGIATE: 'Undergraduate',
   GRADUATE: 'Graduate',
   'POST-GRADUATE': 'Post-Graduate',

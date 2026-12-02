@@ -1,5 +1,5 @@
 import { JACINTO_BUILDINGS, type JacintoBuildingInfo } from '../data/jacintoDirectory';
-import { createClientId } from './qpiEngine';
+import { createClientId, findActiveSemester } from './qpiEngine';
 import type { AdduGrade, ProgramTemplate, RoadmapState } from '../types/qpi';
 import type {
   AttendanceCourse,
@@ -10,6 +10,16 @@ import type {
   ScheduleItem,
   SuiteState,
 } from '../types/suite';
+
+const STANDARD_ALLOWABLE_ABSENCES = 7;
+const WEEKLY_ALLOWABLE_ABSENCES = 3;
+const LATES_PER_ABSENCE = 3;
+const CUSTOM_ABSENCE_RATIO = 0.2;
+const CAUTION_USAGE_RATIO = 0.75;
+const MAX_USAGE_PERCENT = 150;
+const WEEKS_PER_SEMESTER = 18;
+const DEFAULT_CLASS_START_MINUTES = 450;
+const MINUTES_PER_DAY_MAX = 23 * 60 + 59;
 
 export const DAY_ORDER: DayCode[] = ['M', 'T', 'W', 'Th', 'F', 'S'];
 
@@ -29,25 +39,25 @@ export const PRESCRIBED_MEETINGS_BY_PATTERN: Record<
   MWF: {
     label: 'Standard Class — MWF (7 allowable absences)',
     defaultTotal: 36,
-    defaultAllowable: 7,
+    defaultAllowable: STANDARD_ALLOWABLE_ABSENCES,
     hint: '7 allowable absences · 3 lates = 1 absence',
   },
   TTH: {
     label: 'Standard Class — TTh / MW (7 allowable absences)',
     defaultTotal: 36,
-    defaultAllowable: 7,
+    defaultAllowable: STANDARD_ALLOWABLE_ABSENCES,
     hint: '7 allowable absences · 3 lates = 1 absence',
   },
   WEEKLY: {
     label: 'ASF / PATHFIT (3 allowable absences)',
     defaultTotal: 18,
-    defaultAllowable: 3,
+    defaultAllowable: WEEKLY_ALLOWABLE_ABSENCES,
     hint: '3 allowable absences · 3 lates = 1 absence',
   },
   CUSTOM: {
     label: 'Custom Allowable Absences',
     defaultTotal: 35,
-    defaultAllowable: 7,
+    defaultAllowable: STANDARD_ALLOWABLE_ABSENCES,
     hint: 'Custom limit · 3 lates = 1 absence',
   },
 };
@@ -80,7 +90,7 @@ export function createInitialSuiteState(): SuiteState {
 }
 
 export function formatMinutesToTime(minutes: number): string {
-  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  const clamped = Math.max(0, Math.min(MINUTES_PER_DAY_MAX, Math.round(minutes)));
   const h24 = Math.floor(clamped / 60);
   const m = clamped % 60;
   const period = h24 >= 12 ? 'PM' : 'AM';
@@ -89,13 +99,13 @@ export function formatMinutesToTime(minutes: number): string {
 }
 
 export function formatMinutesTo24h(minutes: number): string {
-  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  const clamped = Math.max(0, Math.min(MINUTES_PER_DAY_MAX, Math.round(minutes)));
   const h = Math.floor(clamped / 60);
   const m = clamped % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function parse24hToMinutes(timeStr: string, fallback = 450): number {
+export function parse24hToMinutes(timeStr: string, fallback = DEFAULT_CLASS_START_MINUTES): number {
   const match = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
   if (!match) return fallback;
   const h = Number.parseInt(match[1], 10);
@@ -215,7 +225,7 @@ export function generateScheduleIcs(
     lines.push(`DTSTAMP:${dtStamp}`);
     lines.push(`DTSTART:${formatIcsLocalDateTime(startDate, item.startMinutes)}`);
     lines.push(`DTEND:${formatIcsLocalDateTime(startDate, item.endMinutes)}`);
-    lines.push(`RRULE:FREQ=WEEKLY;COUNT=${sortedDays.length * 18};BYDAY=${byDay}`);
+    lines.push(`RRULE:FREQ=WEEKLY;COUNT=${sortedDays.length * WEEKS_PER_SEMESTER};BYDAY=${byDay}`);
     lines.push(`SUMMARY:${escapeIcsText(summary)}`);
     lines.push(`DESCRIPTION:${escapeIcsText(item.courseTitle || summary)}`);
     lines.push(`LOCATION:${escapeIcsText(location)}`);
@@ -243,19 +253,19 @@ export function calculateAttendanceStatus(
 ): AttendanceStatusSummary {
   const maxAllowableAbsences =
     course.pattern === 'MWF' || course.pattern === 'TTH'
-      ? 7
+      ? STANDARD_ALLOWABLE_ABSENCES
       : course.pattern === 'WEEKLY'
-        ? 3
-        : Math.max(1, Math.floor(Math.max(1, course.totalMeetings) * 0.2));
+        ? WEEKLY_ALLOWABLE_ABSENCES
+        : Math.max(1, Math.floor(Math.max(1, course.totalMeetings) * CUSTOM_ABSENCE_RATIO));
 
   const directAbsences = Math.max(0, Number(course.absences) || 0);
   const lates = Math.max(0, Number(course.lates) || 0);
-  const convertedAbsences = Math.floor(lates / 3);
-  const latesIntoNextAbsence = lates % 3;
+  const convertedAbsences = Math.floor(lates / LATES_PER_ABSENCE);
+  const latesIntoNextAbsence = lates % LATES_PER_ABSENCE;
   const effectiveAbsences = directAbsences + convertedAbsences;
   const remainingAbsences = Math.max(0, maxAllowableAbsences - effectiveAbsences);
   const usedPercent = Math.min(
-    150,
+    MAX_USAGE_PERCENT,
     Math.round((effectiveAbsences / Math.max(1, maxAllowableAbsences)) * 100),
   );
 
@@ -264,7 +274,7 @@ export function calculateAttendanceStatus(
     status = 'FD Risk';
   } else if (
     remainingAbsences <= 1 ||
-    effectiveAbsences / Math.max(1, maxAllowableAbsences) >= 0.75
+    effectiveAbsences / Math.max(1, maxAllowableAbsences) >= CAUTION_USAGE_RATIO
   ) {
     status = 'Caution';
   }
@@ -553,9 +563,7 @@ export function buildFlowchartGraph(
 export function createSampleDeliverablesFromRoadmap(
   roadmap: RoadmapState,
 ): DeliverableItem[] {
-  const firstActive =
-    roadmap.semesters.find((s) => s.courses.some((c) => !c.grade)) ??
-    roadmap.semesters[0];
+  const firstActive = findActiveSemester(roadmap);
   const sample: DeliverableItem[] = [];
 
   if (firstActive) {

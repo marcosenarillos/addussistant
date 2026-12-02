@@ -1,6 +1,0 @@
-{
-  "name": "AdDUssistant",
-  "description": "QPI calculator, curriculum planner, and honors tracker for Ateneo de Davao University (AdDU).",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

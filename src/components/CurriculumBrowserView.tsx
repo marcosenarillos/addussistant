@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, RefreshCw, Search } from 'lucide-react';
 import { getCategoryLabel, getClusterName } from '../data/clusters';
+import { filterPrograms, PROGRAM_CATEGORY_TABS } from '../lib/curriculumCatalog';
 import { getTermLabel, getYearLabel } from '../lib/qpiEngine';
 import type { ProgramTemplate } from '../types/qpi';
 
@@ -25,24 +26,10 @@ export function CurriculumBrowserView({
     activeProgramCode !== 'CUSTOM' ? activeProgramCode : catalog[0]?.code || '',
   );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return catalog.filter((p) => {
-      if (category !== 'ALL') {
-        if (category === 'GRADUATE') {
-          if (p.category !== 'GRADUATE' && p.category !== 'POST-GRADUATE') return false;
-        } else if (p.category !== category) {
-          return false;
-        }
-      }
-      if (!q) return true;
-      return (
-        p.code.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        getClusterName(p.divisionCode).toLowerCase().includes(q)
-      );
-    });
-  }, [catalog, search, category]);
+  const filtered = useMemo(
+    () => filterPrograms(catalog, search, category),
+    [catalog, search, category],
+  );
 
   const inspectedProgram = useMemo(
     () => catalog.find((p) => p.code === inspectedCode) ?? filtered[0] ?? null,
@@ -117,12 +104,7 @@ export function CurriculumBrowserView({
             </div>
 
             <div className="flex flex-wrap items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg">
-              {[
-                { id: 'ALL', label: 'All' },
-                { id: 'COLLEGIATE', label: 'Undergraduate' },
-                { id: 'GRADUATE', label: 'Graduate' },
-                { id: 'LAW', label: 'Law' },
-              ].map((tab) => (
+              {PROGRAM_CATEGORY_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"

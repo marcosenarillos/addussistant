@@ -9,6 +9,7 @@ import {
   LayoutList,
   ShieldAlert,
   ShieldCheck,
+  User as UserIcon,
   X,
 } from 'lucide-react';
 import type { WorkspaceView } from '../types/qpi';
@@ -19,6 +20,7 @@ interface SidebarProps {
   onSelectView: (view: WorkspaceView) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenAbout: () => void;
   activeProgramCode: string;
   cumulativeQpiLabel: string;
 }
@@ -104,6 +106,7 @@ export function Sidebar({
   onSelectView,
   mobileOpen,
   onCloseMobile,
+  onOpenAbout,
   activeProgramCode,
   cumulativeQpiLabel,
 }: SidebarProps) {
@@ -198,7 +201,30 @@ export function Sidebar({
           <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-500">
             Policy &amp; Info
           </p>
-          <div className="space-y-1">{INFO_NAV_ITEMS.map(renderNavButton)}</div>
+          <div className="space-y-1">
+            {INFO_NAV_ITEMS.map(renderNavButton)}
+            <button
+              type="button"
+              onClick={() => {
+                onOpenAbout();
+                onCloseMobile();
+              }}
+              className="w-full px-3.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors text-[#475569] dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
+            >
+              <UserIcon
+                className="w-4 h-4 shrink-0 text-[#475569] dark:text-slate-400"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <div className="text-sm font-medium leading-tight whitespace-nowrap text-[#0A2240] dark:text-slate-100">
+                  About Marco
+                </div>
+                <div className="text-[11px] leading-tight mt-0.5 truncate text-[#475569] dark:text-slate-400">
+                  Who made this
+                </div>
+              </div>
+            </button>
+          </div>
         </div>
       </nav>
 

@@ -1,10 +1,47 @@
+# Dependencies
 node_modules/
+
+# Build & type-check artifacts
 build/
 dist/
+dist-ssr/
 coverage/
-.DS_Store
+.vite/
+*.tsbuildinfo
+*.local
+
+# Logs & caches
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+.eslintcache
+
+# Environment & secrets
 .env*
 !.env.example
-.aistudio
+
+# Firebase local cache & emulator logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Workspace & platform internals
+.aistudio/
 public/
+metadata.json
+firebase-blueprint.json
+security_spec.md

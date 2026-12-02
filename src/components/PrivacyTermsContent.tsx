@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import type { CloudSyncStatus } from '../types/qpi';
 
-export const PRIVACY_LAST_UPDATED = 'December 2, 2026';
+const PRIVACY_LAST_UPDATED = 'December 2, 2026';
 export const FEEDBACK_FORM_URL = 'https://forms.gle/p5amTPddqMxmWzk4A';
-export const CONTACT_EMAIL = 'marcosenarillos@gmail.com';
+const CONTACT_EMAIL = 'marcosenarillos@gmail.com';
 
 interface PrivacySectionLink {
   id: string;
@@ -34,7 +34,7 @@ const SECTION_LINKS: PrivacySectionLink[] = [
   { id: 'questions', label: 'Questions' },
 ];
 
-export interface PrivacyTermsContentProps {
+interface PrivacyTermsContentProps {
   mode: 'page' | 'modal';
   user: User | null;
   syncStatus: CloudSyncStatus;

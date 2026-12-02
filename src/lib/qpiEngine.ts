@@ -11,6 +11,14 @@ import type {
   TermCode,
 } from '../types/qpi';
 
+const PRESIDENTS_LIST_MIN_QPI = 3.7;
+const DEANS_LIST_MIN_QPI = 3.4;
+const MIN_HONOR_GRADED_UNITS = 15;
+const SUMMA_MIN_QPI = 3.8;
+const MAGNA_MIN_QPI = 3.6;
+const CUM_LAUDE_MIN_QPI = 3.4;
+const MAX_QPI_SCALE = 4.0;
+
 export const ADDU_GRADE_POINTS: Record<AdduGrade, number | null> = {
   A: 4.0,
   'B+': 3.5,
@@ -49,11 +57,11 @@ export function createClientId(prefix = 'id'): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function isDefaultExcludedCourse(code: string): boolean {
+function isDefaultExcludedCourse(code: string): boolean {
   return /^(NSTP|ASF)\b/i.test(code.trim());
 }
 
-export function normalizeTermCode(raw: string): TermCode {
+function normalizeTermCode(raw: string): TermCode {
   const clean = raw.trim();
   if (clean === '2') return '2';
   if (clean === '3') return '3';
@@ -103,6 +111,13 @@ export function collectGradesByCourseCode(roadmap: RoadmapState): Record<string,
 
 export function hasAnyEnteredGrades(roadmap: RoadmapState): boolean {
   return roadmap.semesters.some((sem) => sem.courses.some((course) => course.grade !== null));
+}
+
+export function findActiveSemester(roadmap: RoadmapState): SemesterBlock | undefined {
+  return (
+    roadmap.semesters.find((sem) => sem.courses.some((course) => !course.grade)) ??
+    roadmap.semesters[0]
+  );
 }
 
 export function buildRoadmapFromProgram(
@@ -265,13 +280,17 @@ export function calculateRoadmapSummary(roadmap: RoadmapState): RoadmapSummary {
     if (semQpi !== null && semGradedUnits > 0) {
       if (semHasFailure) {
         honorStanding = 'Ineligible (F/FD)';
-      } else if (semQpi >= 3.7 && semGradedUnits >= 15) {
+      } else if (semQpi >= PRESIDENTS_LIST_MIN_QPI && semGradedUnits >= MIN_HONOR_GRADED_UNITS) {
         honorStanding = "President's List";
         presidentsListCount += 1;
-      } else if (semQpi >= 3.4 && semQpi < 3.7 && semGradedUnits >= 15) {
+      } else if (
+        semQpi >= DEANS_LIST_MIN_QPI &&
+        semQpi < PRESIDENTS_LIST_MIN_QPI &&
+        semGradedUnits >= MIN_HONOR_GRADED_UNITS
+      ) {
         honorStanding = "Dean's List";
         deansListCount += 1;
-      } else if (semQpi >= 3.4 && semGradedUnits < 15) {
+      } else if (semQpi >= DEANS_LIST_MIN_QPI && semGradedUnits < MIN_HONOR_GRADED_UNITS) {
         honorStanding = 'Below 15 Units';
       } else {
         honorStanding = 'Regular Standing';
@@ -307,11 +326,11 @@ export function calculateRoadmapSummary(roadmap: RoadmapState): RoadmapSummary {
   if (cumulativeQpi !== null && totalGradedUnits > 0) {
     if (hasFailureHistory) {
       latinHonorStanding = 'Ineligible (F/FD History)';
-    } else if (cumulativeQpi >= 3.8) {
+    } else if (cumulativeQpi >= SUMMA_MIN_QPI) {
       latinHonorStanding = 'Summa Cum Laude';
-    } else if (cumulativeQpi >= 3.6) {
+    } else if (cumulativeQpi >= MAGNA_MIN_QPI) {
       latinHonorStanding = 'Magna Cum Laude';
-    } else if (cumulativeQpi >= 3.4) {
+    } else if (cumulativeQpi >= CUM_LAUDE_MIN_QPI) {
       latinHonorStanding = 'Cum Laude';
     } else {
       latinHonorStanding = 'Below Honors Threshold';
@@ -357,7 +376,7 @@ export function calculateTargetQpiProjection(
   const totalUnits = currentGradedUnits + remainingUnits;
   const neededPoints = targetQpi * totalUnits - currentQualityPoints;
   const requiredQpi = neededPoints / remainingUnits;
-  const projectedMaxQpi = (currentQualityPoints + 4.0 * remainingUnits) / totalUnits;
+  const projectedMaxQpi = (currentQualityPoints + MAX_QPI_SCALE * remainingUnits) / totalUnits;
 
   if (requiredQpi <= 0) {
     return {
@@ -367,7 +386,7 @@ export function calculateTargetQpiProjection(
     };
   }
 
-  if (requiredQpi > 4.0) {
+  if (requiredQpi > MAX_QPI_SCALE) {
     return {
       requiredQpi,
       status: 'impossible',

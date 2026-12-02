@@ -1,5 +1,40 @@
 import bundledPrograms from '../data/adduCurricula.json';
+import { getClusterName } from '../data/clusters';
 import type { ProgramTemplate } from '../types/qpi';
+
+export const PROGRAM_CATEGORY_TABS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'COLLEGIATE', label: 'Undergraduate' },
+  { id: 'GRADUATE', label: 'Graduate' },
+  { id: 'LAW', label: 'Law' },
+] as const;
+
+export function filterPrograms(
+  catalog: ProgramTemplate[],
+  search: string,
+  category: string,
+): ProgramTemplate[] {
+  const query = search.trim().toLowerCase();
+  return catalog.filter((program) => {
+    if (category !== 'ALL') {
+      if (category === 'GRADUATE') {
+        if (program.category !== 'GRADUATE' && program.category !== 'POST-GRADUATE') {
+          return false;
+        }
+      } else if (program.category !== category) {
+        return false;
+      }
+    }
+
+    if (!query) return true;
+    const clusterName = getClusterName(program.divisionCode).toLowerCase();
+    return (
+      program.code.toLowerCase().includes(query) ||
+      program.description.toLowerCase().includes(query) ||
+      clusterName.includes(query)
+    );
+  });
+}
 
 const ADDU_CURRICULUM_API =
   'https://account-uan.addu.edu.ph/api/academic/==UV0TmE9zsLnylRLdmv4XcgunMKYVTOII==/v1/enrollment-curriculumn-display';
