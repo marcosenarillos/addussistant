@@ -12815,6 +12815,304 @@
         "units": 3,
         "semester": "3",
         "yearLevel": "2"
+      },
+      {
+        "subjNo": "ASE 3110",
+        "description": "AERODYNAMICS FUNDAMENTALS 1",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 2210"
+        ]
+      },
+      {
+        "subjNo": "ASE 3120",
+        "description": "MECHANICS OF AEROSTRUCTURE 1",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 2210",
+          "ASE 2220"
+        ]
+      },
+      {
+        "subjNo": "ASE 3130",
+        "description": "AEROSPACE PROPULSION 1",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 2210",
+          "ASE 2230"
+        ]
+      },
+      {
+        "subjNo": "ASE 3160",
+        "description": "AEROSPACE LABORATORY 1",
+        "units": 2,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 2170",
+          "ASE 2240"
+        ]
+      },
+      {
+        "subjNo": "ASE 3170",
+        "description": "COMPUTATIONAL METHODS FOR ASE",
+        "units": 2,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 2170",
+          "ASE 2211"
+        ]
+      },
+      {
+        "subjNo": "TECH 1001",
+        "description": "TECHNOPRENEURSHIP 101",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "NSTP 2"
+        ]
+      },
+      {
+        "subjNo": "ESM 2035",
+        "description": "ENGINEERING DATA ANALYSIS",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ESM 1031"
+        ]
+      },
+      {
+        "subjNo": "GE 2113",
+        "description": "LIFE AND WORKS OF RIZAL",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3"
+      },
+      {
+        "subjNo": "GE 3109",
+        "description": "ETHICS",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "3"
+      },
+      {
+        "subjNo": "ASE 3210",
+        "description": "AERODYNAMICS FUNDAMENTALS 2",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3110"
+        ]
+      },
+      {
+        "subjNo": "ASE 3211",
+        "description": "AIRCRAFT FLIGHT MECHANICS AND DESIGN",
+        "units": 4,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3110",
+          "ASE 3120",
+          "ASE 3130"
+        ]
+      },
+      {
+        "subjNo": "ASE 3220",
+        "description": "MECHANICS OF AEROSTRUCTURE 2",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3120"
+        ]
+      },
+      {
+        "subjNo": "ASE 3230",
+        "description": "AEROSPACE PROPULSION 2",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3130"
+        ]
+      },
+      {
+        "subjNo": "ASE 3250",
+        "description": "AEROSPACE SYSTEMS DESIGN AND ENGINEERING",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3110",
+          "ASE 3130"
+        ]
+      },
+      {
+        "subjNo": "ASE 3260",
+        "description": "AEROSPACE LABORATORY 2",
+        "units": 1,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3160"
+        ]
+      },
+      {
+        "subjNo": "ASE 3270",
+        "description": "EARTH OBSERVATION AND SATELLITE REMOTE SENSING",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3170"
+        ]
+      },
+      {
+        "subjNo": "ASE 3290",
+        "description": "METHODS OF RESEARCH IN ASE",
+        "units": 1,
+        "semester": "2",
+        "yearLevel": "3",
+        "prerequisites": [
+          "ASE 3160",
+          "ASE 3170",
+          "TECH 1001"
+        ]
+      },
+      {
+        "subjNo": "GE 2220",
+        "description": "GE ELECTIVE 3",
+        "units": 3,
+        "semester": "2",
+        "yearLevel": "3"
+      },
+      {
+        "subjNo": "ASE 4110",
+        "description": "SPACECRAFT DYNAMICS AND DESIGN",
+        "units": 4,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3211",
+          "ASE 3230",
+          "ASE 3250"
+        ]
+      },
+      {
+        "subjNo": "ASE 4120",
+        "description": "MATERIALS SCIENCE AND ENGINEERING FOR ASE",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "Chem 1035",
+          "Chem 1036",
+          "ASE 3220"
+        ]
+      },
+      {
+        "subjNo": "ASE 4150",
+        "description": "UNMANNED AERIAL SYSTEMS",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3210",
+          "ASE 3211"
+        ]
+      },
+      {
+        "subjNo": "ASE 4170",
+        "description": "DATA SCIENCE IN ASE",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ESM 2035",
+          "ASE 3270"
+        ]
+      },
+      {
+        "subjNo": "ASE 4180",
+        "description": "AEROSPACE LAWS, REGULATIONS AND POLICIES",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3290"
+        ]
+      },
+      {
+        "subjNo": "ASE 4199",
+        "description": "UNDERGRADUATE SEMINAR",
+        "units": 1,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3290"
+        ]
+      },
+      {
+        "subjNo": "ASE 4191",
+        "description": "AEROSPACE ECONOMICS AND BUSINESS DEVELOPMENT",
+        "units": 1,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3260",
+          "TECH 1001"
+        ]
+      },
+      {
+        "subjNo": "ASE 4192",
+        "description": "AEROSPACE INDUSTRY SAFETY STANDARDS AND MANAGEMENT",
+        "units": 3,
+        "semester": "1",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 3260"
+        ]
+      },
+      {
+        "subjNo": "ASE 4291",
+        "description": "SPECIAL PROBLEMS IN ASE",
+        "units": 1,
+        "semester": "2",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 4191"
+        ]
+      },
+      {
+        "subjNo": "ASE 4292",
+        "description": "AEROSPACE STARTUP INCUBATION OR INDUSTRY PRACTICE",
+        "units": 15,
+        "semester": "2",
+        "yearLevel": "4",
+        "prerequisites": [
+          "ASE 4191",
+          "ASE 4192"
+        ]
+      },
+      {
+        "subjNo": "ASF 4204",
+        "description": "SENIORS' INTEGRATION PROGRAM",
+        "units": 2,
+        "semester": "2",
+        "yearLevel": "4",
+        "prerequisites": [
+          "TECH 1001"
+        ]
       }
     ]
   },

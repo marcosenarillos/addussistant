@@ -180,6 +180,52 @@ export function buildRoadmapFromProgram(
   };
 }
 
+export function isRoadmapMissingProgramCourses(
+  roadmap: RoadmapState,
+  program: ProgramTemplate,
+): boolean {
+  const existingCodes = new Set<string>();
+  for (const sem of roadmap.semesters) {
+    for (const course of sem.courses) {
+      const norm = course.code.trim().toUpperCase().replace(/\s+/g, ' ');
+      if (norm) existingCodes.add(norm);
+    }
+  }
+  return program.subjects.some((subj) => {
+    const norm = subj.subjNo.trim().toUpperCase().replace(/\s+/g, ' ');
+    return norm.length > 0 && !existingCodes.has(norm);
+  });
+}
+
+export function reconcileRoadmapWithProgram(
+  roadmap: RoadmapState,
+  program: ProgramTemplate | undefined,
+): RoadmapState {
+  if (!program) return roadmap;
+  // Auto-upgrade legacy BS-ASE-IT roadmaps that were saved before Year 3 and Year 4 were added,
+  // preserving all existing Year 1-2 semesters, courses, and grades intact.
+  if (
+    roadmap.programCode.trim().toUpperCase() === 'BS-ASE-IT' &&
+    !roadmap.semesters.some((sem) => sem.yearLevel >= 3)
+  ) {
+    const full = buildRoadmapFromProgram(program);
+    const missingUpperTerms = full.semesters.filter((sem) => sem.yearLevel >= 3);
+    if (missingUpperTerms.length > 0) {
+      return {
+        ...roadmap,
+        programName: program.description,
+        divisionCode: program.divisionCode,
+        updatedAt: new Date().toISOString(),
+        semesters: sortSemestersChronologically([
+          ...roadmap.semesters,
+          ...missingUpperTerms,
+        ]),
+      };
+    }
+  }
+  return roadmap;
+}
+
 export function createBlankRoadmap(): RoadmapState {
   return {
     programCode: 'CUSTOM',

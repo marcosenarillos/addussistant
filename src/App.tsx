@@ -42,6 +42,8 @@ import {
   formatQpi,
   formatSemesterTitle,
   hasAnyEnteredGrades,
+  isRoadmapMissingProgramCourses,
+  reconcileRoadmapWithProgram,
   sortSemestersChronologically,
 } from './lib/qpiEngine';
 import {
@@ -74,7 +76,9 @@ const MAX_LATES_CLAMP = 360;
 
 function createInitialRoadmap(catalog: ProgramTemplate[]): RoadmapState {
   const local = loadLocalRoadmap();
-  if (local) return local;
+  if (local) {
+    return reconcileRoadmapWithProgram(local, findProgramByCode(catalog, local.programCode));
+  }
   const starter = findProgramByCode(catalog, 'BS-COMPSC') ?? catalog[0];
   return starter ? buildRoadmapFromProgram(starter) : createBlankRoadmap();
 }
@@ -180,7 +184,13 @@ export default function App() {
   };
 
   const handleSelectProgram = (program: ProgramTemplate) => {
-    if (program.code === roadmap.programCode) return;
+    if (program.code.toLowerCase() === roadmap.programCode.toLowerCase()) {
+      if (!isRoadmapMissingProgramCourses(roadmap, program)) {
+        setActiveView('planner');
+        showToast(`${program.code} is already loaded and up to date.`);
+        return;
+      }
+    }
     if (hasAnyEnteredGrades(roadmap)) {
       setPendingProgramSwitch(program);
     } else {

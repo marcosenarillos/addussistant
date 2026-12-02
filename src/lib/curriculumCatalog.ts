@@ -137,42 +137,69 @@ export async function fetchLiveAdduCatalog(): Promise<ProgramTemplate[]> {
     throw new Error('Unexpected response format from AdDU curriculum catalog');
   }
 
-  // Preserve bundled prerequisite mappings when live display list updates
-  const bundledByProgram = new Map<string, Map<string, string[]>>();
+  // Preserve bundled prerequisite mappings and any curated higher-year terms (e.g. BS-ASE-IT Years 3-4)
+  // when the live AdDU endpoint lags behind official curriculum sheets.
+  const bundledByProgram = new Map<string, ProgramTemplate>();
+  const bundledPrereqsByProgram = new Map<string, Map<string, string[]>>();
   for (const prog of getBundledCatalog()) {
+    const progKey = prog.code.trim().toUpperCase();
+    bundledByProgram.set(progKey, prog);
     const subjMap = new Map<string, string[]>();
     for (const s of prog.subjects) {
       if (s.prerequisites && s.prerequisites.length > 0) {
         subjMap.set(s.subjNo.trim().toUpperCase(), s.prerequisites);
       }
     }
-    bundledByProgram.set(prog.code.trim().toUpperCase(), subjMap);
+    bundledPrereqsByProgram.set(progKey, subjMap);
   }
 
   return rawList
     .map((p) => {
       const code = String(p.code ?? '').trim();
-      const subjPrereqs = bundledByProgram.get(code.toUpperCase());
+      const progKey = code.toUpperCase();
+      const subjPrereqs = bundledPrereqsByProgram.get(progKey);
+      const bundledProg = bundledByProgram.get(progKey);
+
+      const liveSubjects = (Array.isArray(p.subjects) ? p.subjects : []).map((s) => {
+        const subjNo = String(s.SUBJNO ?? '').trim();
+        const livePrereqs = dedupePrerequisiteCodes(s.prerequisites);
+        const fallbackPrereqs = subjPrereqs?.get(subjNo.toUpperCase());
+        const prerequisites =
+          livePrereqs.length > 0 ? livePrereqs : fallbackPrereqs;
+        return {
+          subjNo,
+          description: String(s.DESCRIPTION ?? '').trim(),
+          units: Number.parseFloat(s.transcriptLoad ?? '0') || 0,
+          semester: String(s.semester ?? '1').trim(),
+          yearLevel: String(s.yearlevel ?? '1').trim(),
+          ...(prerequisites && prerequisites.length > 0 ? { prerequisites } : {}),
+        };
+      });
+
+      let mergedSubjects = liveSubjects;
+      if (bundledProg && liveSubjects.length > 0) {
+        const maxLiveYear = liveSubjects.reduce(
+          (max, s) => Math.max(max, Number.parseInt(s.yearLevel, 10) || 1),
+          0,
+        );
+        const existingCodes = new Set(
+          liveSubjects.map((s) => s.subjNo.trim().toUpperCase()),
+        );
+        const extraBundledSubjects = bundledProg.subjects.filter((s) => {
+          const y = Number.parseInt(s.yearLevel, 10) || 1;
+          return y > maxLiveYear && !existingCodes.has(s.subjNo.trim().toUpperCase());
+        });
+        if (extraBundledSubjects.length > 0) {
+          mergedSubjects = [...liveSubjects, ...extraBundledSubjects];
+        }
+      }
+
       return {
         code,
         description: String(p.description ?? '').trim(),
         divisionCode: String(p.division_code ?? '').trim(),
         category: String(p.category ?? '').trim(),
-        subjects: (Array.isArray(p.subjects) ? p.subjects : []).map((s) => {
-          const subjNo = String(s.SUBJNO ?? '').trim();
-          const livePrereqs = dedupePrerequisiteCodes(s.prerequisites);
-          const fallbackPrereqs = subjPrereqs?.get(subjNo.toUpperCase());
-          const prerequisites =
-            livePrereqs.length > 0 ? livePrereqs : fallbackPrereqs;
-          return {
-            subjNo,
-            description: String(s.DESCRIPTION ?? '').trim(),
-            units: Number.parseFloat(s.transcriptLoad ?? '0') || 0,
-            semester: String(s.semester ?? '1').trim(),
-            yearLevel: String(s.yearlevel ?? '1').trim(),
-            ...(prerequisites && prerequisites.length > 0 ? { prerequisites } : {}),
-          };
-        }),
+        subjects: mergedSubjects,
       };
     })
     .filter((program) => program.code.length > 0 && program.subjects.length > 0);

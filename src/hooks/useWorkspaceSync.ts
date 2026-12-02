@@ -16,6 +16,7 @@ import {
   buildRoadmapFromProgram,
   createBlankRoadmap,
   hasAnyEnteredGrades,
+  reconcileRoadmapWithProgram,
 } from '../lib/qpiEngine';
 import { clearLocalRoadmap, saveLocalRoadmap } from '../lib/storage';
 import { createInitialSuiteState } from '../lib/suiteEngine';
@@ -236,22 +237,32 @@ export function useWorkspaceSync({
         setSyncStatus('synced');
         showToast('Signed in and backed up your AdDUssistant workspace to Google Cloud.');
       } else {
+        const reconciledCloud = reconcileRoadmapWithProgram(
+          cloudData,
+          findProgramByCode(catalog, cloudData.programCode),
+        );
+        const cloudWasUpgraded = reconciledCloud !== cloudData;
         const localHasGrades = hasAnyEnteredGrades(localData);
-        const cloudSerialized = JSON.stringify(cloudData.semesters);
+        const cloudSerialized = JSON.stringify(reconciledCloud.semesters);
         const localSerialized = JSON.stringify(localData.semesters);
 
-        if (cloudSerialized === localSerialized && cloudData.programCode === localData.programCode) {
+        if (
+          cloudSerialized === localSerialized &&
+          reconciledCloud.programCode === localData.programCode
+        ) {
           await syncSuiteSilently();
           setSyncStatus('synced');
           showToast('Signed in. Your workspace is in sync.');
         } else if (!localHasGrades) {
-          skipNextCloudSaveRef.current = true;
-          setRoadmap(cloudData);
+          if (!cloudWasUpgraded) {
+            skipNextCloudSaveRef.current = true;
+          }
+          setRoadmap(reconciledCloud);
           await syncSuiteSilently();
           setSyncStatus('synced');
-          showToast(`Loaded your saved ${cloudData.programCode} workspace from Google Cloud.`);
+          showToast(`Loaded your saved ${reconciledCloud.programCode} workspace from Google Cloud.`);
         } else {
-          setConflictCloudRoadmap(cloudData);
+          setConflictCloudRoadmap(reconciledCloud);
           setConflictCloudSuite(cloudSuiteData);
         }
       }
@@ -263,7 +274,7 @@ export function useWorkspaceSync({
       authBusyRef.current = false;
       setAuthBusy(false);
     }
-  }, [roadmapRef, suiteRef, setRoadmap, setSuite, showToast]);
+  }, [catalog, roadmapRef, suiteRef, setRoadmap, setSuite, showToast]);
 
   const handleSignOut = useCallback(async () => {
     await signOutUser();
@@ -290,8 +301,14 @@ export function useWorkspaceSync({
 
   const resolveConflictUseCloud = useCallback(() => {
     if (conflictCloudRoadmap) {
-      skipNextCloudSaveRef.current = true;
-      setRoadmap(conflictCloudRoadmap);
+      const reconciledCloud = reconcileRoadmapWithProgram(
+        conflictCloudRoadmap,
+        findProgramByCode(catalog, conflictCloudRoadmap.programCode),
+      );
+      if (reconciledCloud === conflictCloudRoadmap) {
+        skipNextCloudSaveRef.current = true;
+      }
+      setRoadmap(reconciledCloud);
       if (conflictCloudSuite) {
         skipNextSuiteCloudSaveRef.current = true;
         setSuite(conflictCloudSuite);
@@ -301,7 +318,7 @@ export function useWorkspaceSync({
     }
     setConflictCloudRoadmap(null);
     setConflictCloudSuite(null);
-  }, [conflictCloudRoadmap, conflictCloudSuite, setRoadmap, setSuite, showToast]);
+  }, [catalog, conflictCloudRoadmap, conflictCloudSuite, setRoadmap, setSuite, showToast]);
 
   const resolveConflictKeepLocal = useCallback(async () => {
     setConflictCloudRoadmap(null);
