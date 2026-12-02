@@ -41,7 +41,6 @@ Thumbs.db
 
 # Workspace & platform internals
 .aistudio/
-public/
 metadata.json
 firebase-blueprint.json
 security_spec.md

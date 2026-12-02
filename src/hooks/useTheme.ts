@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BRAND_LOGO_DARK_SRC, BRAND_LOGO_LIGHT_SRC } from '../components/BrandLogo';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -31,12 +30,6 @@ export function useTheme() {
     } else {
       root.classList.remove('dark');
     }
-
-    const iconHref = theme === 'dark' ? BRAND_LOGO_DARK_SRC : BRAND_LOGO_LIGHT_SRC;
-    const favicon = document.getElementById('app-favicon') as HTMLLinkElement | null;
-    if (favicon) favicon.href = iconHref;
-    const touchIcon = document.getElementById('app-touch-icon') as HTMLLinkElement | null;
-    if (touchIcon) touchIcon.href = iconHref;
   }, [theme]);
 
   useEffect(() => {
