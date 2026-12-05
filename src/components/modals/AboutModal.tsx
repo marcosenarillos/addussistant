@@ -65,7 +65,7 @@ export function AboutModal({ onClose, onBack }: AboutModalProps) {
               CS Student at Ateneo de Davao University
             </h3>
             <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed pt-1">
-              Hey, I'm Marco. I made AdDUssistant because I was once a confused freshie like you, and kept wishing there was a place I could organize all my academic material and work. Like most of my projects, I run it alone. I'm usually building something new, so follow along if you want to see what's next.
+              Hey, I'm Marco. I made AdDUssistant because I was once a confused freshie like you, and kept wishing there was a place I could compute my QPI and organize all my academic work. Like most of my projects, I run it alone. I'm usually building something new, so follow along if you want to see what's next.
             </p>
           </div>
         </div>
