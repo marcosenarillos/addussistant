@@ -59,7 +59,7 @@ export function AboutModal({ onClose, onBack }: AboutModalProps) {
 
           <div className="space-y-1.5">
             <h1 className="text-base font-bold text-[#0A2240] dark:text-slate-100">
-              Marco Senarillos
+              Marco Sebastian T. Senarillos
             </h1>
             <h3 className="text-xs text-[#0A2240] dark:text-slate-400">
               CS Student at Ateneo de Davao University

@@ -12,17 +12,17 @@ const ONBOARDING_STEPS = [
   {
     number: '1',
     title: 'Pick your program',
-    description: 'Every course and its units, already filled in',
+    description: 'Your courses and units load automatically',
   },
   {
     number: '2',
-    title: 'Type the grades you have',
-    description: 'The figures move as you go',
+    title: 'Add your grades',
+    description: 'Cumulative, yearly, and semestral QPI update live',
   },
   {
     number: '3',
-    title: 'See what is left',
-    description: 'And what it has to average to hit your target',
+    title: "See what's left",
+    description: 'Know what you need to average to hit your target.',
   },
 ] as const;
 
@@ -36,7 +36,7 @@ export function FirstTimeWelcomeModal({
 
   return (
     <ModalShell
-      title="Let’s work out your QPI."
+      title="Let's check where your QPI stands."
       labelledBy="first-time-welcome-title"
       onClose={onClose}
       leading={<BrandLogo className="w-8 h-8" />}
@@ -44,7 +44,7 @@ export function FirstTimeWelcomeModal({
       bodySpacingClass="space-y-5"
     >
       <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-        Your curriculum brings the courses. You bring the grades, and the cumulative, yearly and semestral figures land as you type.
+        No spreadsheets, no manual computing. Pick your program, add what you've got, and see where you land.
       </p>
 
       <ol className="border-y border-[#E2E8F0] dark:border-slate-800 divide-y divide-[#E2E8F0] dark:divide-slate-800">
