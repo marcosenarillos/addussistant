@@ -69,6 +69,7 @@ import type {
   ScheduleItem,
   SuiteState,
 } from './types/suite';
+import { Analytics } from '@vercel/analytics/react';
 
 const UNDO_TOAST_DURATION_MS = 6000;
 const MAX_ABSENCES_CLAMP = 120;
@@ -1157,6 +1158,7 @@ export default function App() {
       />
 
       <ToastBanner toast={toast} onUndo={handleUndo} onDismiss={dismissToast} />
+      <Analytics />
     </div>
   );
 }
