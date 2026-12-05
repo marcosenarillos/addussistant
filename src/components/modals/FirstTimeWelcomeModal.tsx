@@ -22,7 +22,7 @@ const ONBOARDING_STEPS = [
   {
     number: '3',
     title: "See what's left",
-    description: 'Know what you need to average to hit your target.',
+    description: 'Know what you need to average to hit your target',
   },
 ] as const;
 
