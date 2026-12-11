@@ -1,4 +1,4 @@
-import { createClientId } from './qpiEngine';
+import { createClientId, EPOCH_ISO } from './qpiEngine';
 import { createInitialSuiteState } from './suiteEngine';
 import type {
   AttendanceCourse,
@@ -166,7 +166,7 @@ export function validateAndSanitizeSuite(input: unknown): SuiteState | null {
     updatedAt:
       typeof obj.updatedAt === 'string' && obj.updatedAt
         ? obj.updatedAt
-        : new Date().toISOString(),
+        : EPOCH_ISO,
     scheduleItems,
     attendanceCourses,
     deliverables,

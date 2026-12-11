@@ -1,5 +1,5 @@
 import { JACINTO_BUILDINGS, type JacintoBuildingInfo } from '../data/jacintoDirectory';
-import { createClientId, findActiveSemester } from './qpiEngine';
+import { createClientId, EPOCH_ISO, findActiveSemester } from './qpiEngine';
 import type { AdduGrade, ProgramTemplate, RoadmapState } from '../types/qpi';
 import type {
   AttendanceCourse,
@@ -80,13 +80,23 @@ export function isThreeAbsenceCourse(code: string, title = ''): boolean {
 
 export function createInitialSuiteState(): SuiteState {
   return {
-    updatedAt: new Date().toISOString(),
+    updatedAt: EPOCH_ISO,
     scheduleItems: [],
     attendanceCourses: [],
     deliverables: [],
     formationGoalHours: 40,
     prerequisiteOverrides: [],
   };
+}
+
+export function serializeSuiteContent(suite: SuiteState): string {
+  return JSON.stringify({
+    scheduleItems: suite.scheduleItems,
+    attendanceCourses: suite.attendanceCourses,
+    deliverables: suite.deliverables,
+    formationGoalHours: suite.formationGoalHours,
+    prerequisiteOverrides: suite.prerequisiteOverrides,
+  });
 }
 
 export function formatMinutesToTime(minutes: number): string {

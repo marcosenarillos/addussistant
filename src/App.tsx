@@ -39,6 +39,7 @@ import {
   collectGradesByCourseCode,
   createBlankRoadmap,
   createClientId,
+  EPOCH_ISO,
   formatQpi,
   formatSemesterTitle,
   hasAnyEnteredGrades,
@@ -81,7 +82,9 @@ function createInitialRoadmap(catalog: ProgramTemplate[]): RoadmapState {
     return reconcileRoadmapWithProgram(local, findProgramByCode(catalog, local.programCode));
   }
   const starter = findProgramByCode(catalog, 'BS-COMPSC') ?? catalog[0];
-  return starter ? buildRoadmapFromProgram(starter) : createBlankRoadmap();
+  return starter
+    ? buildRoadmapFromProgram(starter, undefined, EPOCH_ISO)
+    : createBlankRoadmap(EPOCH_ISO);
 }
 
 export default function App() {
@@ -517,7 +520,7 @@ export default function App() {
           showToast('Invalid AdDUssistant JSON file.');
           return;
         }
-        setRoadmap(validated);
+        setRoadmap({ ...validated, updatedAt: new Date().toISOString() });
         setSnapshotPreview(null);
         if (window.location.hash.startsWith('#snapshot=')) {
           window.history.replaceState(null, '', window.location.pathname);

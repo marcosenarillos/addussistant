@@ -14,13 +14,16 @@ import {
   getDoc,
   getDocFromServer,
   getFirestore,
+  onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
+  type DocumentData,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { RoadmapState } from '../types/qpi';
 import type { SuiteState } from '../types/suite';
+import { EPOCH_ISO } from './qpiEngine';
 import { validateAndSanitizeRoadmap } from './storage';
 import { validateAndSanitizeSuite } from './suiteStorage';
 
@@ -149,26 +152,68 @@ function getSuitePath(uid: string): string {
   return `users/${uid}/suite/${DEFAULT_SUITE_DOC_ID}`;
 }
 
+function extractIsoTimestamp(raw: unknown): string {
+  if (raw && typeof (raw as { toDate?: unknown }).toDate === 'function') {
+    return (raw as { toDate: () => Date }).toDate().toISOString();
+  }
+  if (typeof raw === 'string' && raw) {
+    return raw;
+  }
+  return EPOCH_ISO;
+}
+
+function parseRoadmapSnapshotData(data: DocumentData): RoadmapState | null {
+  return validateAndSanitizeRoadmap({
+    programCode: data.programCode,
+    programName: data.programName,
+    divisionCode: data.divisionCode,
+    updatedAt: extractIsoTimestamp(data.updatedAt),
+    semesters: data.semesters,
+  });
+}
+
+function parseSuiteSnapshotData(data: DocumentData): SuiteState | null {
+  return validateAndSanitizeSuite({
+    updatedAt: extractIsoTimestamp(data.updatedAt),
+    scheduleItems: data.scheduleItems,
+    attendanceCourses: data.attendanceCourses,
+    deliverables: data.deliverables,
+    formationGoalHours: data.formationGoalHours,
+    prerequisiteOverrides: data.prerequisiteOverrides,
+  });
+}
+
 export async function loadCloudRoadmap(uid: string): Promise<RoadmapState | null> {
   const path = getRoadmapPath(uid);
   try {
     const snap = await getDoc(doc(db, 'users', uid, 'roadmaps', DEFAULT_ROADMAP_DOC_ID));
     if (!snap.exists()) return null;
-    const data = snap.data();
-    const sanitized = validateAndSanitizeRoadmap({
-      programCode: data.programCode,
-      programName: data.programName,
-      divisionCode: data.divisionCode,
-      updatedAt:
-        data.updatedAt && typeof data.updatedAt.toDate === 'function'
-          ? data.updatedAt.toDate().toISOString()
-          : new Date().toISOString(),
-      semesters: data.semesters,
-    });
-    return sanitized;
+    return parseRoadmapSnapshotData(snap.data());
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
+}
+
+export function subscribeCloudRoadmap(
+  uid: string,
+  onData: (roadmap: RoadmapState | null) => void,
+): () => void {
+  const path = getRoadmapPath(uid);
+  const docRef = doc(db, 'users', uid, 'roadmaps', DEFAULT_ROADMAP_DOC_ID);
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.metadata.hasPendingWrites) return;
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(parseRoadmapSnapshotData(snap.data()));
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.GET, path);
+    },
+  );
 }
 
 export async function saveCloudRoadmap(uid: string, roadmap: RoadmapState): Promise<void> {
@@ -226,21 +271,32 @@ export async function loadCloudSuite(uid: string): Promise<SuiteState | null> {
   try {
     const snap = await getDoc(doc(db, 'users', uid, 'suite', DEFAULT_SUITE_DOC_ID));
     if (!snap.exists()) return null;
-    const data = snap.data();
-    return validateAndSanitizeSuite({
-      updatedAt:
-        data.updatedAt && typeof data.updatedAt.toDate === 'function'
-          ? data.updatedAt.toDate().toISOString()
-          : new Date().toISOString(),
-      scheduleItems: data.scheduleItems,
-      attendanceCourses: data.attendanceCourses,
-      deliverables: data.deliverables,
-      formationGoalHours: data.formationGoalHours,
-      prerequisiteOverrides: data.prerequisiteOverrides,
-    });
+    return parseSuiteSnapshotData(snap.data());
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
+}
+
+export function subscribeCloudSuite(
+  uid: string,
+  onData: (suite: SuiteState | null) => void,
+): () => void {
+  const path = getSuitePath(uid);
+  const docRef = doc(db, 'users', uid, 'suite', DEFAULT_SUITE_DOC_ID);
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.metadata.hasPendingWrites) return;
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(parseSuiteSnapshotData(snap.data()));
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.GET, path);
+    },
+  );
 }
 
 export async function saveCloudSuite(uid: string, suite: SuiteState): Promise<void> {

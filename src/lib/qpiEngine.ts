@@ -18,6 +18,7 @@ const SUMMA_MIN_QPI = 3.8;
 const MAGNA_MIN_QPI = 3.6;
 const CUM_LAUDE_MIN_QPI = 3.4;
 const MAX_QPI_SCALE = 4.0;
+export const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
 
 export const ADDU_GRADE_POINTS: Record<AdduGrade, number | null> = {
   A: 4.0,
@@ -123,6 +124,7 @@ export function findActiveSemester(roadmap: RoadmapState): SemesterBlock | undef
 export function buildRoadmapFromProgram(
   program: ProgramTemplate,
   preservedGrades?: Record<string, AdduGrade | null>,
+  updatedAt = new Date().toISOString(),
 ): RoadmapState {
   const grouped = new Map<string, SemesterBlock>();
 
@@ -175,7 +177,7 @@ export function buildRoadmapFromProgram(
     programCode: program.code,
     programName: program.description,
     divisionCode: program.divisionCode,
-    updatedAt: new Date().toISOString(),
+    updatedAt,
     semesters,
   };
 }
@@ -215,7 +217,6 @@ export function reconcileRoadmapWithProgram(
         ...roadmap,
         programName: program.description,
         divisionCode: program.divisionCode,
-        updatedAt: new Date().toISOString(),
         semesters: sortSemestersChronologically([
           ...roadmap.semesters,
           ...missingUpperTerms,
@@ -226,12 +227,21 @@ export function reconcileRoadmapWithProgram(
   return roadmap;
 }
 
-export function createBlankRoadmap(): RoadmapState {
+export function serializeRoadmapContent(roadmap: RoadmapState): string {
+  return JSON.stringify({
+    programCode: roadmap.programCode,
+    programName: roadmap.programName,
+    divisionCode: roadmap.divisionCode,
+    semesters: roadmap.semesters,
+  });
+}
+
+export function createBlankRoadmap(updatedAt = new Date().toISOString()): RoadmapState {
   return {
     programCode: 'CUSTOM',
     programName: 'Custom Academic Plan',
     divisionCode: 'CUSTOM',
-    updatedAt: new Date().toISOString(),
+    updatedAt,
     semesters: [
       {
         id: 'y1-t1',

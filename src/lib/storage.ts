@@ -1,10 +1,51 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { AdduGrade, RoadmapState, SemesterBlock, TermCode } from '../types/qpi';
-import { ADDU_GRADE_POINTS, createClientId, formatSemesterTitle } from './qpiEngine';
+import { ADDU_GRADE_POINTS, createClientId, EPOCH_ISO, formatSemesterTitle } from './qpiEngine';
 
 const LOCAL_STORAGE_KEY = 'addussistant_roadmap_v1';
 const ONBOARDING_SEEN_KEY = 'addussistant_onboarding_seen_v1';
+const SYNC_META_STORAGE_KEY = 'addussistant_sync_meta_v1';
 const VALID_GRADES = new Set<string>(Object.keys(ADDU_GRADE_POINTS));
+
+export interface SyncMeta {
+  uid: string;
+  roadmapHash: string;
+  suiteHash: string;
+}
+
+export function loadSyncMeta(uid: string): SyncMeta | null {
+  try {
+    const raw = localStorage.getItem(SYNC_META_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const obj = parsed as Record<string, unknown>;
+    if (obj.uid !== uid) return null;
+    return {
+      uid,
+      roadmapHash: typeof obj.roadmapHash === 'string' ? obj.roadmapHash : '',
+      suiteHash: typeof obj.suiteHash === 'string' ? obj.suiteHash : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSyncMeta(meta: SyncMeta): void {
+  try {
+    localStorage.setItem(SYNC_META_STORAGE_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore storage quota errors in restricted browsing contexts
+  }
+}
+
+export function clearSyncMeta(): void {
+  try {
+    localStorage.removeItem(SYNC_META_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function hasSeenOnboarding(): boolean {
   try {
@@ -100,7 +141,7 @@ export function validateAndSanitizeRoadmap(input: unknown): RoadmapState | null 
     updatedAt:
       typeof obj.updatedAt === 'string' && obj.updatedAt
         ? obj.updatedAt
-        : new Date().toISOString(),
+        : EPOCH_ISO,
     semesters,
   };
 }
