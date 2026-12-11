@@ -75,7 +75,7 @@ export function CurriculumBrowserView({
           type="button"
           onClick={onRefreshLive}
           disabled={refreshingCatalog}
-          className="px-4 py-2 text-xs font-medium text-[#0A2240] dark:text-slate-200 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:border-[#0A2240]/40 dark:hover:border-slate-500 disabled:opacity-60 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+          className="px-4 py-2 text-xs font-medium text-[#0A2240] dark:text-slate-200 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:bg-slate-200/75 dark:hover:bg-slate-800 hover:border-[#0A2240]/40 dark:hover:border-slate-500 disabled:opacity-60 transition-colors inline-flex items-center gap-2 whitespace-nowrap"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`}
@@ -112,7 +112,7 @@ export function CurriculumBrowserView({
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     category === tab.id
                       ? 'bg-[#0A2240] dark:bg-blue-600 text-white'
-                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100'
+                      : 'text-[#475569] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-100'
                   }`}
                 >
                   {tab.label}
@@ -131,8 +131,8 @@ export function CurriculumBrowserView({
                   onClick={() => setInspectedCode(p.code)}
                   className={`w-full px-4 py-3 text-left transition-colors ${
                     selected
-                      ? 'bg-[#F8FAFC] dark:bg-slate-800'
-                      : 'hover:bg-[#F8FAFC]/70 dark:hover:bg-slate-800/50'
+                      ? 'bg-slate-200/80 dark:bg-slate-800'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/85'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

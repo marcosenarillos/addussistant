@@ -818,15 +818,15 @@ export default function App() {
         onOpenAbout={() => handleOpenUtilityModal('about')}
         activeProgramCode={activeRoadmap.programCode}
         cumulativeQpiLabel={formatQpi(summary.cumulativeQpi, 3)}
+        user={user}
+        syncStatus={syncStatus}
+        onOpenUtilityModal={handleOpenUtilityModal}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar
           activeView={activeView}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-          user={user}
-          syncStatus={syncStatus}
-          onOpenUtilityModal={handleOpenUtilityModal}
         />
 
         {snapshotPreview && (
@@ -840,7 +840,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleExitSnapshot}
-                  className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg hover:text-[#0A2240] dark:hover:text-slate-100"
+                  className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors"
                 >
                   Return to My Plan
                 </button>
@@ -890,7 +890,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleSetAllCollapsed(!allCollapsed)}
-                        className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors inline-flex items-center gap-1.5"
                       >
                         {allCollapsed ? (
                           <>
@@ -908,7 +908,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setAddingTerm((prev) => !prev)}
-                        className="px-3 py-1.5 text-xs font-medium text-[#0A2240] dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:border-[#0A2240]/40 dark:hover:border-slate-500 transition-colors inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-medium text-[#0A2240] dark:text-slate-100 bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:bg-slate-200/75 dark:hover:bg-slate-800 hover:border-[#0A2240]/40 dark:hover:border-slate-500 transition-colors inline-flex items-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Add Semester</span>
@@ -919,7 +919,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleClearAllGrades}
-                        className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 transition-colors inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 rounded-lg hover:bg-red-100/75 dark:hover:bg-rose-950/60 hover:text-[#DC2626] dark:hover:text-rose-400 transition-colors inline-flex items-center gap-1.5"
                       >
                         <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Clear All Grades</span>
@@ -969,7 +969,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setAddingTerm(false)}
-                      className="px-3 py-1.5 text-xs text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100"
+                      className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100 hover:bg-slate-200/75 dark:hover:bg-slate-800 rounded-lg transition-colors"
                     >
                       Cancel
                     </button>

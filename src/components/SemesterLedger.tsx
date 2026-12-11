@@ -9,12 +9,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ADDU_GRADE_OPTIONS,
   ADDU_GRADE_POINTS,
   formatQpi,
   formatUnits,
 } from '../lib/qpiEngine';
 import type { AdduGrade, CourseEntry, SemesterBlock, SemesterSummary } from '../types/qpi';
+import { GradeInput } from './GradeInput';
 
 interface SemesterLedgerProps {
   semester: SemesterBlock;
@@ -85,7 +85,7 @@ export function SemesterLedger({
         <button
           type="button"
           onClick={() => onToggleCollapse(semester.id)}
-          className="cursor-default flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400 rounded"
+          className="cursor-default flex items-center gap-2.5 text-left px-2 py-1 -mx-2 rounded-lg hover:bg-slate-200/75 dark:hover:bg-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003380] dark:focus-visible:outline-blue-400"
         >
           {semester.collapsed ? (
             <ChevronRight className="w-4 h-4 text-[#475569] dark:text-slate-400 shrink-0" aria-hidden="true" />
@@ -151,20 +151,22 @@ export function SemesterLedger({
                   <tr className="border-b border-[#E2E8F0] dark:border-slate-800 text-[11px] font-medium text-[#475569] dark:text-slate-400">
                     <th className="py-2.5 pl-4 sm:pl-5 pr-2 w-28">Code</th>
                     <th className="py-2.5 px-2">Course Title</th>
-                    <th className="py-2.5 px-2 text-right w-20">Units</th>
+                    <th className="py-2.5 px-2 text-center w-20">Units</th>
                     <th className="py-2.5 px-2 text-center w-24">In QPI</th>
-                    <th className="py-2.5 px-2 text-right w-36 lg:w-40">Grade</th>
+                    <th className="py-2.5 px-2 text-center w-[120px]">Grade</th>
+                    <th className="hidden lg:table-cell py-2.5 px-2 text-right w-20 whitespace-nowrap">
+                      QPI*units
+                    </th>
                     {!readOnly && <th className="py-2.5 pl-1 pr-4 sm:pr-5 w-10 text-right" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]/70 dark:divide-slate-800/80">
                   {semester.courses.map((course: CourseEntry) => {
                     const gradePoint = course.grade ? ADDU_GRADE_POINTS[course.grade] : null;
-                    const isFailure = course.grade === 'F' || course.grade === 'FD';
                     return (
                       <tr
                         key={course.id}
-                        className="hover:bg-[#F8FAFC]/70 dark:hover:bg-slate-800/50 transition-colors text-sm"
+                        className="hover:bg-slate-100/90 dark:hover:bg-slate-800/85 transition-colors text-sm"
                       >
                         <td className="py-2.5 pl-4 sm:pl-5 pr-2 font-mono text-xs font-medium text-[#0A2240] dark:text-slate-200 whitespace-nowrap truncate">
                           {course.code}
@@ -172,9 +174,9 @@ export function SemesterLedger({
                         <td className="py-2.5 px-2 text-[#0A2240] dark:text-slate-100 min-w-[180px]">
                           <div className="leading-snug">{course.title}</div>
                         </td>
-                        <td className="py-2.5 px-2 text-right">
+                        <td className="py-2.5 px-2 text-center">
                           {readOnly ? (
-                            <span className="inline-flex items-center justify-end w-14 h-7 font-mono text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+                            <span className="inline-flex items-center justify-center w-14 h-7 px-1.5 font-mono text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                               {formatUnits(course.units)}
                             </span>
                           ) : (
@@ -193,7 +195,7 @@ export function SemesterLedger({
                                   Number.isFinite(val) && val >= 0 ? Math.min(24, val) : 0,
                                 );
                               }}
-                              className="w-14 h-7 text-right font-mono text-xs text-[#0A2240] dark:text-slate-100 tabular-nums bg-transparent border border-transparent hover:border-[#E2E8F0] dark:hover:border-slate-700 focus:border-[#003380] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 rounded px-1.5 focus:outline-none"
+                              className="w-14 h-7 text-center font-mono text-xs text-[#0A2240] dark:text-slate-100 tabular-nums bg-transparent border border-transparent hover:border-[#CBD5E1] dark:hover:border-slate-600 hover:bg-slate-200/70 dark:hover:bg-slate-700/80 focus:border-[#003380] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 rounded px-1.5 focus:outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                           )}
                         </td>
@@ -209,51 +211,32 @@ export function SemesterLedger({
                             }
                             className={`w-[74px] h-7 inline-flex items-center justify-center text-[11px] font-medium rounded border transition-colors whitespace-nowrap ${
                               course.includeInQpi
-                                ? 'border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0A2240] dark:text-slate-200 hover:border-[#0A2240]/40 dark:hover:border-slate-500'
-                                : 'border-dashed border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-200'
+                                ? 'border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0A2240] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:border-[#0A2240]/40 dark:hover:border-slate-500'
+                                : 'border-dashed border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-[#475569] dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-[#0A2240] dark:hover:text-slate-200'
                             } disabled:cursor-default`}
                           >
                             {course.includeInQpi ? 'Counted' : 'Excluded'}
                           </button>
                         </td>
-                        <td className="py-2.5 px-2 text-right">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <select
-                              disabled={readOnly}
-                              aria-label={`Grade for ${course.code}`}
-                              value={course.grade ?? ''}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                onUpdateCourseGrade(
-                                  semester.id,
-                                  course.id,
-                                  val ? (val as AdduGrade) : null,
-                                );
-                              }}
-                              className={`w-[98px] h-8 font-mono text-xs font-medium rounded-lg border px-2 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500 transition-colors cursor-pointer disabled:cursor-default ${
-                                isFailure
-                                  ? 'border-[#DC2626]/40 dark:border-rose-500/50 bg-red-50 dark:bg-rose-950/50 text-[#DC2626] dark:text-rose-300'
-                                  : course.grade
-                                    ? 'border-[#0A2240]/30 dark:border-blue-500/40 bg-white dark:bg-slate-800 text-[#0A2240] dark:text-slate-100'
-                                    : 'border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/70 text-[#475569] dark:text-slate-400'
-                              }`}
-                            >
-                              <option value="">—</option>
-                              {ADDU_GRADE_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label} ({opt.pointsLabel})
-                                </option>
-                              ))}
-                            </select>
-                            <span
-                              className="hidden lg:inline font-mono text-[11px] text-[#475569] dark:text-slate-400 tabular-nums w-9 text-right"
-                              aria-hidden={gradePoint === null || !course.includeInQpi}
-                            >
-                              {gradePoint !== null && course.includeInQpi
-                                ? (gradePoint * course.units).toFixed(1)
-                                : ''}
-                            </span>
-                          </div>
+                        <td className="py-2.5 px-2 text-center">
+                          <GradeInput
+                            value={course.grade}
+                            courseCode={course.code}
+                            readOnly={readOnly}
+                            onChange={(nextGrade) =>
+                              onUpdateCourseGrade(semester.id, course.id, nextGrade)
+                            }
+                          />
+                        </td>
+                        <td
+                          className="hidden lg:table-cell py-2.5 px-2 text-right font-mono text-[11px] text-[#475569] dark:text-slate-400 tabular-nums"
+                          aria-hidden={gradePoint === null && course.includeInQpi}
+                        >
+                          {!course.includeInQpi
+                            ? '-'
+                            : gradePoint !== null
+                              ? (gradePoint * course.units).toFixed(1)
+                              : ''}
                         </td>
                         {!readOnly && (
                           <td className="py-2.5 pl-1 pr-4 sm:pr-5 text-right">
@@ -262,7 +245,7 @@ export function SemesterLedger({
                               onClick={() => onDeleteCourse(semester.id, course.id)}
                               aria-label={`Remove ${course.code}`}
                               title={`Remove ${course.code}`}
-                              className="p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 rounded-md transition-colors"
+                              className="p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 hover:bg-red-100/80 dark:hover:bg-rose-950/60 rounded-md transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -317,7 +300,7 @@ export function SemesterLedger({
                   <button
                     type="button"
                     onClick={() => setAddingCourse(false)}
-                    className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100 hover:bg-slate-200/75 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
                   >
                     Cancel
                   </button>
@@ -327,18 +310,18 @@ export function SemesterLedger({
                   <button
                     type="button"
                     onClick={() => setAddingCourse(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#003380] dark:text-blue-400 hover:text-[#0A2240] dark:hover:text-blue-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 -mx-2 rounded-md text-xs font-medium text-[#003380] dark:text-blue-400 hover:text-[#0A2240] dark:hover:text-blue-300 hover:bg-slate-200/75 dark:hover:bg-slate-800 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Add Course or Elective</span>
                   </button>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
                     {summary.gradedCourseCount > 0 && (
                       <button
                         type="button"
                         onClick={() => onClearSemesterGrades(semester.id)}
-                        className="inline-flex items-center gap-1 text-xs text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-100 hover:bg-slate-200/75 dark:hover:bg-slate-800 transition-colors"
                       >
                         <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Clear Grades</span>
@@ -347,7 +330,7 @@ export function SemesterLedger({
                     <button
                       type="button"
                       onClick={() => onDeleteSemester(semester.id)}
-                      className="text-xs text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 transition-colors"
+                      className="px-2 py-1 -mr-2 rounded-md text-xs text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-rose-400 hover:bg-red-100/75 dark:hover:bg-rose-950/60 transition-colors"
                     >
                       Remove Term
                     </button>
