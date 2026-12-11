@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
-import { CalendarPlus, Download, MapPin, Plus } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { CalendarPlus, Check, Download, MapPin, Plus, X } from 'lucide-react';
 import { createClientId, findActiveSemester } from '../lib/qpiEngine';
 import {
   DAY_LABELS,
   DAY_ORDER,
   detectScheduleConflicts,
+  formatMinutesTo24h,
   generateScheduleIcs,
   parse24hToMinutes,
   parseJacintoRoomCode,
@@ -21,6 +22,7 @@ interface ScheduleBuilderViewProps {
   roadmap: RoadmapState;
   scheduleItems: ScheduleItem[];
   onAddScheduleItem: (item: ScheduleItem) => void;
+  onUpdateScheduleItem: (item: ScheduleItem) => void;
   onDeleteScheduleItem: (id: string) => void;
   onBulkImportScheduleItems: (items: ScheduleItem[], label: string) => void;
 }
@@ -36,11 +38,14 @@ export function ScheduleBuilderView({
   roadmap,
   scheduleItems,
   onAddScheduleItem,
+  onUpdateScheduleItem,
   onDeleteScheduleItem,
   onBulkImportScheduleItems,
 }: ScheduleBuilderViewProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [courseCode, setCourseCode] = useState('');
   const [courseTitle, setCourseTitle] = useState('');
+  const [professor, setProfessor] = useState('');
   const [section, setSection] = useState('');
   const [room, setRoom] = useState('');
   const [days, setDays] = useState<DayCode[]>(['M', 'W', 'F']);
@@ -49,6 +54,12 @@ export function ScheduleBuilderView({
   const [colorIndex, setColorIndex] = useState(0);
   const [importSemId, setImportSemId] = useState<string>(
     () => findActiveSemester(roadmap)?.id ?? '',
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const editingItem = useMemo(
+    () => (editingId ? scheduleItems.find((item) => item.id === editingId) ?? null : null),
+    [scheduleItems, editingId],
   );
 
   const conflicts = useMemo(
@@ -98,6 +109,38 @@ export function ScheduleBuilderView({
     );
   };
 
+  const resetForm = () => {
+    setEditingId(null);
+    setCourseCode('');
+    setCourseTitle('');
+    setProfessor('');
+    setSection('');
+    setRoom('');
+    setDays(['M', 'W', 'F']);
+    setStartStr('08:30');
+    setEndStr('09:30');
+  };
+
+  const handleStartEdit = (item: ScheduleItem) => {
+    setEditingId(item.id);
+    setCourseCode(item.courseCode);
+    setCourseTitle(item.courseTitle);
+    setProfessor(item.professor ?? '');
+    setSection(item.section);
+    setRoom(item.room);
+    setDays([...item.days]);
+    setStartStr(formatMinutesTo24h(item.startMinutes));
+    setEndStr(formatMinutesTo24h(item.endMinutes));
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const handleDeleteItem = (id: string) => {
+    if (editingId === id) {
+      resetForm();
+    }
+    onDeleteScheduleItem(id);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanCode = courseCode.trim().toUpperCase();
@@ -110,13 +153,34 @@ export function ScheduleBuilderView({
         ? parsedEnd
         : Math.min(LATEST_FALLBACK_END_MINUTES, startMinutes + DEFAULT_DURATION_MINUTES);
 
+    const normalizedDays = [...days].sort(
+      (a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b),
+    );
+
+    if (editingItem) {
+      onUpdateScheduleItem({
+        ...editingItem,
+        courseCode: cleanCode.slice(0, 32),
+        courseTitle: courseTitle.trim().slice(0, 140),
+        professor: professor.trim().slice(0, 120),
+        section: section.trim().toUpperCase().slice(0, 24),
+        room: room.trim().toUpperCase().slice(0, 24),
+        days: normalizedDays,
+        startMinutes,
+        endMinutes,
+      });
+      resetForm();
+      return;
+    }
+
     onAddScheduleItem({
       id: createClientId('sch'),
       courseCode: cleanCode.slice(0, 32),
       courseTitle: courseTitle.trim().slice(0, 140),
+      professor: professor.trim().slice(0, 120),
       section: section.trim().toUpperCase().slice(0, 24),
       room: room.trim().toUpperCase().slice(0, 24),
-      days: [...days].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)),
+      days: normalizedDays,
       startMinutes,
       endMinutes,
       colorIndex,
@@ -124,6 +188,7 @@ export function ScheduleBuilderView({
 
     setCourseCode('');
     setCourseTitle('');
+    setProfessor('');
     setSection('');
     setRoom('');
     setColorIndex((prev) => (prev + 1) % SCHEDULE_BLOCK_COLORS.length);
@@ -149,6 +214,7 @@ export function ScheduleBuilderView({
         id: createClientId('sch'),
         courseCode: c.code.trim().toUpperCase().slice(0, 32),
         courseTitle: c.title.trim().slice(0, 140),
+        professor: '',
         section: 'A',
         room: SAMPLE_IMPORT_ROOMS[idx % SAMPLE_IMPORT_ROOMS.length],
         days: isTTh ? ['T', 'Th'] : ['M', 'W', 'F'],
@@ -205,16 +271,28 @@ export function ScheduleBuilderView({
       {/* Quick Add + Import Row */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           className="xl:col-span-4 border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#0A2240] dark:text-slate-100">
-              Add Class Block
+              {editingItem ? 'Edit Class Block' : 'Add Class Block'}
             </h2>
-            <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 tabular-nums">
-              {scheduleItems.length} classes
-            </span>
+            {editingItem ? (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-[11px] font-medium text-[#475569] dark:text-slate-400 hover:text-[#0A2240] dark:hover:text-slate-200 inline-flex items-center gap-1"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+                <span>Cancel</span>
+              </button>
+            ) : (
+              <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 tabular-nums">
+                {scheduleItems.length} classes
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -263,6 +341,19 @@ export function ScheduleBuilderView({
               value={courseTitle}
               onChange={(e) => setCourseTitle(e.target.value)}
               placeholder="e.g. Object-Oriented Programming"
+              className="w-full px-3 py-2 text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
+              Professor (optional)
+            </label>
+            <input
+              type="text"
+              value={professor}
+              onChange={(e) => setProfessor(e.target.value)}
+              placeholder="e.g. Prof. Reyes"
               className="w-full px-3 py-2 text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg text-[#0A2240] dark:text-slate-100 focus:outline-none focus:border-[#003380] dark:focus:border-blue-500"
             />
           </div>
@@ -364,14 +455,34 @@ export function ScheduleBuilderView({
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={!courseCode.trim() || days.length === 0}
-            className="w-full py-2.5 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add to Timetable</span>
-          </button>
+          {editingItem ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={!courseCode.trim() || days.length === 0}
+                className="flex-1 py-2.5 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Save Changes</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-4 py-2.5 text-xs font-medium text-[#475569] dark:text-slate-300 bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-lg hover:text-[#0A2240] dark:hover:text-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="submit"
+              disabled={!courseCode.trim() || days.length === 0}
+              className="w-full py-2.5 text-xs font-medium text-white bg-[#0A2240] dark:bg-blue-600 rounded-lg hover:bg-[#003380] dark:hover:bg-blue-500 disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Add to Timetable</span>
+            </button>
+          )}
 
           {roadmap.semesters.length > 0 && (
             <div className="pt-4 border-t border-[#E2E8F0] dark:border-slate-800 space-y-2">
@@ -407,7 +518,9 @@ export function ScheduleBuilderView({
         <WeeklyTimetableGrid
           scheduleItems={scheduleItems}
           conflictItemIds={conflictItemIds}
-          onDeleteScheduleItem={onDeleteScheduleItem}
+          editingItemId={editingId}
+          onEditScheduleItem={handleStartEdit}
+          onDeleteScheduleItem={handleDeleteItem}
         />
       </div>
     </div>

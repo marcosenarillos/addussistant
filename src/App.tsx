@@ -553,6 +553,17 @@ export default function App() {
     showToast(`Added ${item.courseCode} to timetable.`);
   };
 
+  const handleUpdateScheduleItem = (updated: ScheduleItem) => {
+    mutateSuite(
+      (prev) => ({
+        ...prev,
+        scheduleItems: prev.scheduleItems.map((s) => (s.id === updated.id ? updated : s)),
+      }),
+      `Updated ${updated.courseCode} in schedule`,
+    );
+    showToast(`Updated ${updated.courseCode} in timetable.`);
+  };
+
   const handleDeleteScheduleItem = (id: string) => {
     const target = suiteRef.current.scheduleItems.find((s) => s.id === id);
     const label = target?.courseCode || 'class';
@@ -1043,6 +1054,7 @@ export default function App() {
               roadmap={activeRoadmap}
               scheduleItems={suite.scheduleItems}
               onAddScheduleItem={handleAddScheduleItem}
+              onUpdateScheduleItem={handleUpdateScheduleItem}
               onDeleteScheduleItem={handleDeleteScheduleItem}
               onBulkImportScheduleItems={handleBulkImportScheduleItems}
             />

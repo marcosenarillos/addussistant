@@ -253,6 +253,7 @@ export async function saveCloudSuite(uid: string, suite: SuiteState): Promise<vo
     id: String(item.id).slice(0, 40),
     courseCode: String(item.courseCode).slice(0, 32),
     courseTitle: String(item.courseTitle).slice(0, 140),
+    professor: String(item.professor ?? '').slice(0, 120),
     section: String(item.section).slice(0, 24),
     room: String(item.room).slice(0, 24),
     days: item.days.slice(0, 6),

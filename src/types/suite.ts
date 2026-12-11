@@ -4,6 +4,7 @@ export interface ScheduleItem {
   id: string;
   courseCode: string;
   courseTitle: string;
+  professor?: string;
   section: string;
   room: string;
   days: DayCode[];

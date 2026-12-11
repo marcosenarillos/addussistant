@@ -98,6 +98,15 @@ export function formatMinutesToTime(minutes: number): string {
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+export function formatMinutesToCompactTime(minutes: number): string {
+  const clamped = Math.max(0, Math.min(MINUTES_PER_DAY_MAX, Math.round(minutes)));
+  const h24 = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')}${period}`;
+}
+
 export function formatMinutesTo24h(minutes: number): string {
   const clamped = Math.max(0, Math.min(MINUTES_PER_DAY_MAX, Math.round(minutes)));
   const h = Math.floor(clamped / 60);
@@ -220,6 +229,11 @@ export function generateScheduleIcs(
       ? `AdDU Jacinto Campus - ${item.room}`
       : 'Ateneo de Davao University (Jacinto Campus)';
 
+    const description =
+      [item.courseTitle || summary, item.professor ? `Professor: ${item.professor}` : '']
+        .filter(Boolean)
+        .join(' · ');
+
     lines.push('BEGIN:VEVENT');
     lines.push(`UID:${item.id}@addussistant.local`);
     lines.push(`DTSTAMP:${dtStamp}`);
@@ -227,7 +241,7 @@ export function generateScheduleIcs(
     lines.push(`DTEND:${formatIcsLocalDateTime(startDate, item.endMinutes)}`);
     lines.push(`RRULE:FREQ=WEEKLY;COUNT=${sortedDays.length * WEEKS_PER_SEMESTER};BYDAY=${byDay}`);
     lines.push(`SUMMARY:${escapeIcsText(summary)}`);
-    lines.push(`DESCRIPTION:${escapeIcsText(item.courseTitle || summary)}`);
+    lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
     lines.push(`LOCATION:${escapeIcsText(location)}`);
     lines.push('END:VEVENT');
   }
