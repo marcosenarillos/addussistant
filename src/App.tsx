@@ -862,9 +862,6 @@ export default function App() {
               <div className="space-y-5 border-b border-[#E2E8F0] dark:border-slate-800 pb-7">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                      Ateneo de Davao University · 4.0 QPI Scale
-                    </p>
                     <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100 text-balance">
                       Course Roadmap &amp; QPI Planner
                     </h1>

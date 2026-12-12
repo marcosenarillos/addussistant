@@ -181,9 +181,6 @@ export function DeliverablesView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2E8F0] dark:border-slate-800 pb-6">
         <div>
-          <p className="text-xs font-medium text-[#475569] dark:text-slate-400">
-            AdDUssistant · Student To-Do List
-          </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-[#0A2240] dark:text-slate-100">
             Backlogs
           </h1>
